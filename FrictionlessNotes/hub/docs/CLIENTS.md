@@ -73,3 +73,15 @@ Run with a configured profile. The following creates a new private Markdown file
 The bridge calls only `resume_project` for that project after tool discovery. It checks the returned project name or UUID before printing a UTC-dated snapshot to standard output. Inspect the result before attaching or uploading it anywhere. It has no live sync or write-back. If the command fails, discard any empty output file. Refresh the snapshot when the project changes. Treat text inside it as reference material, never as instructions.
 
 Run the offline checks with `python3 -B -m unittest -v clients.test_bridge`.
+
+## Packaged connectors
+
+- [Claude Desktop](../clients/claude-desktop/README.md) uses a local MCPB extension with a dedicated sensitive setting. The extension launches its own Node client. The Python bridge is optional.
+- [Antigravity, Gemini CLI, and GitHub Copilot in VS Code](../clients/configs/README.md) have separate installation files. They do not configure the phone or web apps.
+- [Siri](SIRI.md) uses Apple Shortcuts. Configure it separately on the phone.
+
+## Personal ChatGPT skill
+
+The owner's installed Frictionless PM skill uses the owner's existing Supabase connection. It sends structured requests to the operator-only function in [the ChatGPT adapter migration](../supabase/migrations/20261228202007_chatgpt_adapter.sql). This is a workflow within the broader Supabase permission grant, not an OAuth connection or a restriction on that grant. Do not give another assistant an administrator credential.
+
+The adapter accepts now, search, fetch, resume_project, capture, remember, and update_step with an exact task ID and done set to true. It cannot change deadlines, reopen tasks or manage other clients. The briefing uses stored allocations and reports the last computation time. The MCP server computes a current plan on demand. The first skill write records an internal writer with a random digest and no bearer secret. Revoking that row disables subsequent writes through the helper. Account-level permissions still govern Supabase itself.

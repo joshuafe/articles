@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "hub": {
+      "serverUrl": "https://zxslnlhnfsaglobsfodn.supabase.co/functions/v1/mcp",
+      "headers": { "Authorization": "Bearer ${FPM_ANTIGRAVITY_TOKEN}" },
+      "variables": [
+        {
+          "name": "FPM_ANTIGRAVITY_TOKEN",
+          "title": "Frictionless PM key",
+          "description": "Read-only key issued for Antigravity. Enter the value only, without the Bearer prefix.",
+          "link": "https://supabase.com/dashboard/project/zxslnlhnfsaglobsfodn/sql/new"
+        }
+      ]
+    }
+  }
+}

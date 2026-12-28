@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "frictionless-pm": {
+      "type": "http",
+      "url": "https://zxslnlhnfsaglobsfodn.supabase.co/functions/v1/mcp",
+      "headers": { "Authorization": "Bearer ${FPM_COPILOT_TOKEN}" },
+      "tools": ["now", "list_plan", "search", "fetch", "resume_project"]
+    }
+  }
+}

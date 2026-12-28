@@ -1,0 +1,19 @@
+{
+  "name": "frictionless-pm",
+  "version": "0.2.1",
+  "settings": [
+    {
+      "name": "Frictionless PM key",
+      "description": "Read-only key issued for Gemini CLI. Enter the value only, without the Bearer prefix.",
+      "envVar": "FPM_GEMINI_TOKEN",
+      "sensitive": true
+    }
+  ],
+  "mcpServers": {
+    "frictionless-pm": {
+      "httpUrl": "https://zxslnlhnfsaglobsfodn.supabase.co/functions/v1/mcp",
+      "headers": { "Authorization": "Bearer ${FPM_GEMINI_TOKEN}" },
+      "includeTools": ["now", "list_plan", "search", "fetch", "resume_project"]
+    }
+  }
+}

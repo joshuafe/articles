@@ -1,0 +1,17 @@
+{
+  "inputs": [
+    {
+      "id": "frictionless-token",
+      "type": "promptString",
+      "description": "Frictionless PM read-only key for this VS Code installation",
+      "password": true
+    }
+  ],
+  "servers": {
+    "frictionless-pm": {
+      "type": "http",
+      "url": "https://zxslnlhnfsaglobsfodn.supabase.co/functions/v1/mcp",
+      "headers": { "Authorization": "Bearer ${input:frictionless-token}" }
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "manifest_version": "0.3",
+  "name": "frictionless-pm",
+  "display_name": "Frictionless PM",
+  "version": "0.2.1",
+  "description": "Resume projects, find decisions and read your private Frictionless PM plan.",
+  "long_description": "Connect Claude Desktop to your existing Frictionless PM hub. Read keys retrieve your plan and saved sources. Contributor keys can also save context, capture tasks and propose edits. Each key can access the whole personal ledger. Use only on a private computer.",
+  "author": { "name": "Frictionless PM" },
+  "server": {
+    "type": "node",
+    "entry_point": "server/index.cjs",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/server/index.cjs"],
+      "env": { "FPM_CLAUDE_KEY": "${user_config.claude_key}" }
+    }
+  },
+  "user_config": {
+    "claude_key": {
+      "type": "string",
+      "title": "Claude access key",
+      "description": "Paste the dedicated fpm_claude_ key from private client setup, without the word Bearer. Start with read access.",
+      "sensitive": true,
+      "required": true
+    }
+  },
+  "tools_generated": true,
+  "compatibility": { "runtimes": { "node": ">=18.17.0" } }
+}

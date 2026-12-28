@@ -9,7 +9,7 @@ export async function setup() {
     ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO service_role;
     ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO service_role;
     ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO service_role;`);
-  for (const file of ['20261108000001_ledger','20261108000002_functions','20261228000004_memory','20261228200526_protect_planner_functions','20261228200845_private_client_setup','20261228200950_dashboard_lookup']) {
+  for (const file of ['20261108000001_ledger','20261108000002_functions','20261228000004_memory','20261228200526_protect_planner_functions','20261228200845_private_client_setup','20261228200950_dashboard_lookup','20261228202007_chatgpt_adapter']) {
     const path = new URL('../supabase/migrations/'+file+'.sql',import.meta.url);
     await db.exec(await readFile(path,'utf8'));
   }

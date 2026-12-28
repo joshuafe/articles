@@ -11,3 +11,5 @@ deno task bundle
 python3 -B -m unittest -v clients.test_bridge
 python3 -B -m unittest discover -s tests -p 'test_*.py'
 npm test --prefix tests
+node --test clients/claude-desktop/test.cjs
+python3 -B -m unittest -v clients.configs.test_configs
