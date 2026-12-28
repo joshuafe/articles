@@ -1,4 +1,5 @@
-import { assert, assertEquals, assertStringIncludes } from "@std/assert";
+import { ok as assert, deepStrictEqual as assertEquals } from "node:assert/strict";
+const assertStringIncludes = (value: string, part: string) => assert(value.includes(part), `Missing ${part}`);
 import { plan } from "./engine.ts";
 import { countEvents, foldLine, renderICS } from "./ics.ts";
 import { parseSeed } from "./seed.ts";

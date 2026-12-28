@@ -26,6 +26,7 @@ export interface ApiToken {
   kind: "assistant" | "device" | "feed";
   source: string;
   trusted: boolean;
+  memory_access: "legacy" | "read" | "contribute" | "voice";
 }
 
 /** Bearer header, `?t=` / `?token=` query, or a trailing path segment after the function name. */
@@ -47,7 +48,7 @@ export async function authenticate(db: DB, token: string | null): Promise<ApiTok
   if (error) throw error;
   const row = Array.isArray(data) ? data[0] : data;
   if (!row || !row.id) return null;
-  return { id: row.id, name: row.name, kind: row.kind, source: row.source, trusted: !!row.trusted };
+  return { id: row.id, name: row.name, kind: row.kind, source: row.source, trusted: !!row.trusted, memory_access: row.memory_access ?? "legacy" };
 }
 
 // ── Row mapping ──────────────────────────────────────────────────────────────
@@ -269,7 +270,7 @@ export function assessmentIsCurrent(state: HubState, lastEventAt: string | null)
 }
 
 export async function lastEventAt(db: DB): Promise<string | null> {
-  const { data } = await db.from("events").select("at").order("id", { ascending: false }).limit(1);
+  const { data } = await db.from("events").select("at").neq("entity", "memory").order("id", { ascending: false }).limit(1);
   return data?.[0]?.at ?? null;
 }
 

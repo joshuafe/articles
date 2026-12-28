@@ -1,16 +1,24 @@
 {
   "tasks": {
-    "test": "deno test --allow-read planner/",
-    "check": "deno check planner/*.ts supabase/functions/*/index.ts supabase/functions/_shared/*.ts",
+    "test": "deno test --allow-read planner/ tests/*_test.ts",
+    "check": "deno check planner/*.ts tests/*_test.ts supabase/functions/*/index.ts supabase/functions/_shared/*.ts",
     "bundle": "./scripts/bundle.sh"
-  },
-  "imports": {
-    "@std/assert": "jsr:@std/assert@^1.0.6"
   },
   "compilerOptions": {
     "strict": true,
-    "lib": ["deno.window", "dom"]
+    "lib": [
+      "deno.window",
+      "dom"
+    ]
   },
-  "lint": { "rules": { "exclude": ["no-explicit-any"] } },
-  "fmt": { "lineWidth": 120 }
+  "lint": {
+    "rules": {
+      "exclude": [
+        "no-explicit-any"
+      ]
+    }
+  },
+  "fmt": {
+    "lineWidth": 120
+  }
 }

@@ -25,7 +25,7 @@ Deno.serve(async (req: Request) => {
   }
   const db = serviceClient();
   const token = await authenticate(db, extractToken(req, "feed"));
-  if (!token || token.kind !== "feed") {
+  if (!token || token.kind !== "feed" || token.memory_access !== "legacy") {
     return new Response("unknown feed token", { status: 401, headers: { "cache-control": "no-store" } });
   }
   const url = new URL(req.url);
@@ -45,9 +45,8 @@ Deno.serve(async (req: Request) => {
   const headers: Record<string, string> = {
     "content-type": "text/calendar; charset=utf-8",
     "content-disposition": 'inline; filename="deadlines.ics"',
-    // Google polls every 12–24 h regardless; Outlook ~3 h; Apple as configured. A short
-    // shared max-age keeps a burst of pollers from re-planning, must-revalidate keeps it honest.
-    "cache-control": "public, max-age=300, must-revalidate",
+    // A calendar is private even if a client supplies the token via a header.
+    "cache-control": "private, no-store",
     "etag": etag,
     "last-modified": new Date(assessment.computedAt).toUTCString(),
     "x-frictionless-events": String((body.match(/BEGIN:VEVENT/g) ?? []).length),

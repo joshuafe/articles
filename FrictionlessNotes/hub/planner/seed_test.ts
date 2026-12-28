@@ -3,7 +3,7 @@
 // schedule.md byte for byte. A port of SeedImporterTests.swift plus the
 // full-report comparison.
 
-import { assert, assertEquals } from "@std/assert";
+import { ok as assert, deepStrictEqual as assertEquals } from "node:assert/strict";
 import { plan } from "./engine.ts";
 import { committedMinutes, tasksFor, todaysCut } from "./models.ts";
 import { report } from "./report.ts";

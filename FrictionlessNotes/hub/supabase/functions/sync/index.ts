@@ -16,7 +16,9 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   const db = serviceClient();
   const token = await authenticate(db, extractToken(req, "sync"));
-  if (!token || !token.trusted || token.kind === "feed") return json({ error: "a trusted device token is required" }, 401, CORS);
+  if (!token || token.memory_access !== "legacy" || !token.trusted || token.kind === "feed") {
+    return json({ error: "a trusted device token is required" }, 401, CORS);
+  }
 
   if (req.method === "GET") {
     const { data, error } = await db.rpc("ledger_snapshot");

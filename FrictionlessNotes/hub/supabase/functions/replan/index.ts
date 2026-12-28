@@ -12,7 +12,9 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204 });
   const db = serviceClient();
   const token = await authenticate(db, extractToken(req, "replan"));
-  if (!token || !token.trusted) return json({ error: "a trusted token is required" }, 401);
+  if (!token || token.memory_access !== "legacy" || !token.trusted) {
+    return json({ error: "a trusted token is required" }, 401);
+  }
   let source = token.source;
   try {
     const body = req.method === "POST" ? await req.json().catch(() => ({})) : {};

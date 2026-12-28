@@ -1,7 +1,7 @@
 // The urgency engine on dates — DESIGN-PM.md §6.1. A port of
 // PlanCore/Tests/PlanCoreTests/PlanEngineTests.swift; same cases, same numbers.
 
-import { assert, assertEquals } from "@std/assert";
+import { ok as assert, deepStrictEqual as assertEquals } from "node:assert/strict";
 import { daysBetween } from "./dates.ts";
 import { plan, type PlanInput } from "./engine.ts";
 import { type CapacityModel, capacityMinutes, type DeadlineKind, type Target, type Task, todaysCut } from "./models.ts";
