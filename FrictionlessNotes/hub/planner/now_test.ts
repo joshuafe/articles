@@ -91,3 +91,26 @@ Deno.test("Now checks an independent step deadline even without a dated target",
   ledger.tasks[0].dueDate = a.today;
   assert.doesNotMatch(nowText(ledger, a), /Review status|Check status first/);
 });
+
+Deno.test("Pending dates stay separate, sorted and visible until the exact cutoff", () => {
+  const now = new Date("2030-01-01T12:00:00Z");
+  const ledger = emptyLedger();
+  ledger.targets = [target("Approved deadline","2030-06-01")];
+  const pending = Array.from({length:7}, (_,i) => ({
+    id:"proposal-"+i, kind:"add_target", source:"assistant",
+    change:{title:"Draft "+i,kind:i===0?"goal":"hard",due:"2030-01-0"+(i+2),steps:[{text:"Prepare"},{text:"Check"}]},
+    created_at:createdAt, expires_at:"2030-01-03T21:00:00Z",
+  })).reverse();
+  pending.push({...pending[0],id:"OLD",expires_at:createdAt});
+  const output = nowText(ledger,assessment(),pending,[],now,"America/New_York");
+  const [active,review] = output.split("## Proposals waiting (7)");
+  assert.match(active,/Approved deadline/);
+  assert.doesNotMatch(active,/Draft/);
+  assert.match(review,/2030-01-02 · goal · Draft 0 · 2 steps · assistant · expires Jan 3, 2030, 4:00 PM EST/);
+  assert.match(review,/Draft 6/);
+  assert.doesNotMatch(review,/OLD/);
+  assert.equal(listPlan(ledger,assessment(),"proposals",pending,now).proposals[0].id,"proposal-0");
+  assert.equal(pending[0].id,"proposal-6");
+  const more=nowText(ledger,assessment(),pending.concat(pending),[],now);
+  assert.match(more,/2 more in list_plan/);
+});

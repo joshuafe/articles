@@ -1,6 +1,6 @@
 # Frictionless PM hub
 
-This is the single-owner Supabase backend for [FrictionlessNotes](../DESIGN-PM.md). It keeps the original project ledger, typed deadlines, deterministic scheduler, Mac sync and calendar feed. Version 0.2.1 includes indexed recall and handoffs across compatible assistants, with a separate route for Siri Shortcuts.
+This is the single-owner Supabase backend for [FrictionlessNotes](../DESIGN-PM.md). It keeps the original project ledger, typed deadlines, deterministic scheduler, Mac sync and calendar feed. Version 0.2.2 separates proposed dates from commitments, supports idea search across older notes and new entries, and keeps source links for handoffs. Siri Shortcuts has a separate route.
 
 **Upgrading the original project?** Start with the [staged upgrade and rollback guide](docs/MEMORY.md). The original installation is recorded below. This source tree alone does not establish which version is currently deployed. Existing planner credentials keep their previous permissions.
 

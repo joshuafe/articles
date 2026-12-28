@@ -30,6 +30,37 @@ export interface ProposalLike {
   expires_at: string;
 }
 
+function changeFields(p: ProposalLike): Record<string, unknown> {
+  return p.change && typeof p.change === "object" ? p.change as Record<string, unknown> : {};
+}
+
+function proposedDue(p: ProposalLike): string {
+  const due = changeFields(p).due;
+  return typeof due === "string" && /^\d{4}-\d{2}-\d{2}$/.test(due) ? due : "9999-99-99";
+}
+
+// An unreviewed proposal must never affect schedule or capacity. Use the
+// wall clock for expiration even if the scheduled cleanup hasn't run yet.
+function pendingReview(rows: ProposalLike[], now: Date) {
+  return rows.filter(p => Date.parse(p.expires_at) > now.getTime())
+    .sort((x, y) => proposedDue(x).localeCompare(proposedDue(y)) ||
+      Date.parse(x.expires_at) - Date.parse(y.expires_at) || x.id.localeCompare(y.id));
+}
+
+function proposalLine(p: ProposalLike, ledger: Ledger, zone: string) {
+  const c = changeFields(p);
+  const subject = c.title || ledger.targets.find(t => t.id === p.target_id)?.title ||
+    ledger.tasks.find(t => t.id === p.task_id)?.text || c.text || p.kind;
+  const due = proposedDue(p);
+  const date = due === "9999-99-99" ? "" : due + " · " + (c.kind === "hard" ? "hard" : c.kind === "goal" ? "goal" : "date") + " · ";
+  const expires = new Intl.DateTimeFormat("en-US", {
+    year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: zone, timeZoneName: "short",
+  }).format(new Date(p.expires_at));
+  const label = String(subject).replace(/\s+/g, " ").slice(0, 140);
+  const steps = Array.isArray(c.steps) && c.steps.length ? ` · ${c.steps.length} steps` : "";
+  return `- ${date}${label}${steps} · ${p.source} · expires ${expires} [${p.id}]`;
+}
+
 export interface EventLike {
   id: number;
   at: string;
@@ -92,7 +123,7 @@ export function planView(ledger: Ledger, a: PlanAssessment, proposals: ProposalL
     capacityToday: capacityMinutes(ledger.capacity, a.today),
     committedToday: committedMinutes(a, a.today),
     decisions: ledger.decisions.filter((d) => decisionIsOpen(d, now)).sort((x, y) => (x.raisedBy === "engine" ? 0 : 1) - (y.raisedBy === "engine" ? 0 : 1)),
-    proposals,
+    proposals: pendingReview(proposals, now),
   };
 }
 
@@ -105,8 +136,8 @@ function slackText(d: number | null | undefined): string {
   return d < 0 ? ` · ${-d} d late` : ` · ${d} d slack`;
 }
 
-/** The ~300-token text an assistant reads at the start of every conversation. */
-export function nowText(ledger: Ledger, a: PlanAssessment, proposals: ProposalLike[] = [], since: EventLike[] = [], now = new Date()): string {
+/** The briefing an assistant reads at the start of every conversation. */
+export function nowText(ledger: Ledger, a: PlanAssessment, proposals: ProposalLike[] = [], since: EventLike[] = [], now = new Date(), zone = "UTC"): string {
   const v = planView(ledger, a, proposals, now);
   // The ledger may predate today's assessment. Keep all dates and allocations
   // intact, but don't turn a past deadline into a new instruction to act.
@@ -160,8 +191,9 @@ export function nowText(ledger: Ledger, a: PlanAssessment, proposals: ProposalLi
   }
   if (v.proposals.length > 0) {
     L.push("");
-    L.push(`## Proposals waiting (${v.proposals.length})`);
-    for (const p of v.proposals.slice(0, 5)) L.push(`- ${p.source} proposes ${p.kind}: ${summarizeChange(p.change)}${p.evidence ? ` (${p.evidence})` : ""}`);
+    L.push(`## Proposals waiting (${v.proposals.length}) · awaiting owner approval`);
+    for (const p of v.proposals.slice(0, 12)) L.push(proposalLine(p, ledger, zone));
+    if (v.proposals.length > 12) L.push(`- ${v.proposals.length - 12} more in list_plan(scope=proposals)`);
   }
   L.push("");
   L.push("## Since you last looked");

@@ -1,6 +1,6 @@
 import {PGlite} from '@electric-sql/pglite';
 import {pgcrypto} from '@electric-sql/pglite/contrib/pgcrypto';
-import {readFile} from 'node:fs/promises';
+import {readFile, readdir} from 'node:fs/promises';
 
 export async function setup() {
   const db = new PGlite({extensions:{pgcrypto}});
@@ -9,8 +9,11 @@ export async function setup() {
     ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO service_role;
     ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO service_role;
     ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO service_role;`);
-  for (const file of ['20261108000001_ledger','20261108000002_functions','20261228000004_memory','20261228200526_protect_planner_functions','20261228200845_private_client_setup','20261228200950_dashboard_lookup','20261228202007_chatgpt_adapter']) {
-    const path = new URL('../supabase/migrations/'+file+'.sql',import.meta.url);
+  // Apply the same migrations as the hub, except for hosted scheduling.
+  const migrations = new URL('../supabase/migrations/',import.meta.url);
+  for (const file of (await readdir(migrations)).sort()) {
+    if (!/^\d+_.*\.sql$/.test(file) || file.endsWith('_cron.sql')) continue;
+    const path = new URL(file,migrations);
     await db.exec(await readFile(path,'utf8'));
   }
   const one=async (sql,args=[]) => (await db.query(sql,args)).rows[0];

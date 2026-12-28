@@ -47,6 +47,11 @@ test("shared memory, end to end, on an isolated PostgreSQL ledger", async (t) =>
       await db.query("update cursors set last_event_id=$1 where token_id=$2", [args.last_event_id, args.token_id]);
       return new Response(null, { status: 204 });
     }
+    if (name === "memories") {
+      assert.equal(q.get("select"), "id,kind,title");
+      const ids=q.get("id").match(/[a-f0-9-]{36}/g);
+      return Response.json((await db.query("select id,kind,title from memories where id=any($1::uuid[])",[ids])).rows);
+    }
     if (name === "events") {
       return Response.json(
         (await db.query("select * from events where id>$1 order by id limit 200", [q.get("id").slice(3)])).rows,
@@ -67,7 +72,7 @@ test("shared memory, end to end, on an isolated PostgreSQL ledger", async (t) =>
   const call = (user, name, args = {}) => mcp(user, "tools/call", { name, arguments: args });
   const shortcut = (user, action, extra) => post(user, { action, ...extra }, "/shortcuts");
   await t.test("health and bearer boundaries", async () => {
-    assert.equal((await (await handler(new Request(endpoint))).json()).version, "0.2.1");
+    assert.equal((await (await handler(new Request(endpoint))).json()).version, "0.2.2");
     for (const user of [null, { key: "fpm_wrong" }, voice]) assert.equal((await post(user, {})).status, 401);
     assert.equal((await post(null, {}, "?t=" + author.key)).status, 401);
     assert.equal((await post(null, {}, "/" + author.key)).status, 401);
@@ -88,7 +93,11 @@ test("shared memory, end to end, on an isolated PostgreSQL ledger", async (t) =>
       const text = "accidental fpm_example_" + "a".repeat(48);
       assert.ok((await call(author, name, { text })).result.isError);
     }
-    assert.equal((await call(author, "update_step", { id: "slope", done: true })).result.isError, true);
+    for (const token of [author,legacy]) {
+      const err = await call(token, "update_step", { id: "slope", done: true });
+      assert.match(err.result.content[0].text,/exact step UUID/);
+    }
+    assert.equal((await one("select count(*) as n from tasks where done")).n,0);
   });
   const note = {
     project: "Orchard",
@@ -131,10 +140,21 @@ test("shared memory, end to end, on an isolated PostgreSQL ledger", async (t) =>
   });
   await t.test("read now uses the existing planner and a per-client cursor", async () => {
     const now = async (u) => (await mcp(u, "resources/read", { uri: "frictionless://now" })).result.contents[0].text;
-    assert.match(await now(reader), /Saved reference/);
-    assert.doesNotMatch(await now(reader), /Saved reference/);
-    assert.match(await now(other), /Saved reference/);
+    assert.match(await now(reader), /handoff · Inspection \[memory:/);
+    assert.doesNotMatch(await now(reader), /Inspection \[memory:/);
+    assert.match(await now(other), /handoff · Inspection \[memory:/);
     assert.equal((await one("select count(*) n from assessments")).n, 0);
+  });
+  await t.test("idea browsing works across assistants and creates no commitment", async () => {
+    const before=(await one("select count(*) n from tasks")).n;
+    const old=await call(author,"remember",{title:"Idea: Build a windbreak",text:"Consider trees on the north side."});
+    const fresh=await call(other,"remember",{kind:"idea",text:"Experiment with hedges."});
+    const result=await call(reader,"search",{kind:"idea",query:"*"});
+    assert.deepEqual(new Set(result.result.structuredContent.results.map(r=>r.id).filter(id=>id.startsWith("memory:"))),
+      new Set([old.result.structuredContent.id,fresh.result.structuredContent.id]));
+    assert.equal((await call(reader,"search",{query:"trees",kind:"idea",limit:30})).result.isError,true);
+    assert.equal((await call(reader,"search",{query:"*",kind:"task"})).result.isError,true);
+    assert.equal((await one("select count(*) n from tasks")).n,before);
   });
   await t.test("canonical Library links retain identity without accepting arbitrary query values", async () => {
     const link = "https://chatgpt.com/library?file_id=libfile_demo_0123456789abcdef&account_id=personal";

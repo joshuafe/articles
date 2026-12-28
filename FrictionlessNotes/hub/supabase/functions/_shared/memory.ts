@@ -5,9 +5,9 @@ import type { ApiToken, DB } from "./db.ts";
 type Args = Record<string, unknown>;
 type Row = Record<string, any>;
 export class MemoryError extends Error {}
-const kinds = ["note", "fact", "preference", "handoff", "decision_note", "document"];
+const kinds = ["note", "fact", "preference", "handoff", "decision_note", "document", "idea"];
 const evidence = ["assistant_summary", "user_statement", "source_excerpt"];
-const families = [...kinds, "project", "target", "task", "decision", "idea"];
+const families = [...kinds, "project", "target", "task", "decision"];
 const project = {
   type: "string",
   description: "Exact existing project name or project UUID. Search first if uncertain.",
@@ -24,13 +24,13 @@ export const MEMORY_TOOLS = [
   {
     name: "search",
     description:
-      "Search the shared private index. Use 1–4 distinctive keywords, all must match. Pass project separately. Returns bounded excerpts with source, state and stable IDs. Check fetch for full evidence. Empty results mean no matching record.",
+      "Search the shared private index. Use 1–4 distinctive keywords, all must match. For the newest ideas use kind=idea and query=*. Includes earlier notes titled Idea: with their original IDs and kinds. Pass project separately. Returns bounded excerpts with source, state and stable IDs. Check fetch for full evidence. Empty results mean no matching record.",
     annotations: read,
     inputSchema: schema({
       query: { type: "string", maxLength: 240 },
       project,
       kind: { type: "string", enum: families },
-      limit: { type: "integer", minimum: 1, maximum: 12 },
+      limit: { type: "integer", minimum: 1, maximum: 50, description: "Keywords up to 12. Browsing ideas with * defaults to 30, up to 50." },
     }, ["query"]),
   },
   {
@@ -50,7 +50,7 @@ export const MEMORY_TOOLS = [
   {
     name: "remember",
     description:
-      "Save enduring context, preferences, excerpts or an end-of-session handoff. This never schedules work. Use capture for commitments. Do not store questions, secrets, patient data, or guesses as facts. Include a locator for excerpts. Your own corrections may supersede a current memory ID.",
+      "Save a possibility as kind=idea, or save enduring context, preferences, excerpts or a handoff. This never schedules work. Use capture for commitments. Do not store questions, secrets, patient data, or guesses as facts. Include a locator for excerpts. Your own corrections may supersede a current memory ID.",
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
     inputSchema: schema({
       text: { type: "string", maxLength: 60000 },
@@ -203,10 +203,11 @@ export async function callMemory(db: DB, token: ApiToken, name: string, args: Ar
   const p_project = field(args.project, "project", 220, name === "resume_project");
   if (name === "search") {
     const p_query = field(args.query, "query", 240, true);
+    const browsing = args.kind === "idea" && p_query === "*";
     const rows = await rpc(db, "fpm_search", {
       p_query,
       p_project,
-      p_limit: integer(args.limit, 1, 12, 6),
+      p_limit: browsing ? integer(args.limit, 1, 50, 30) : integer(args.limit, 1, 12, 6),
       p_kind: choice(args.kind, families, null),
     });
     return reply({ results: rows.map(linked) });
