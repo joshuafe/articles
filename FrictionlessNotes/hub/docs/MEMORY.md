@@ -5,13 +5,27 @@
 ## Stage the upgrade
 
 1. Check that the selected Supabase project really is the existing `frictionless-pm` hub. Review its migration history and save the current MCP function source, deployment settings and a restorable database backup. For a local Mac check, run `python3 scripts/doctor.py`. Its public health request checks the deployed server version only. Add `--offline` to skip the request.
-2. Run `sh scripts/check.sh` from `hub/`. The local harness uses synthetic records. Check staging too if available. For an existing 0.1 hub with migrations 1–3, apply **only** [migration 4](../supabase/migrations/20261228000004_memory.sql) once as owner. It adds a table, indexes, a view and service-only functions. It marks existing keys `legacy`. Index creation can briefly block writes. Skip the original bootstrap script and preserve the existing calendar, cron, Mac and assistant keys.
-3. Deploy the updated `mcp` function. The new `feed`, `sync` and `replan` bundles include additional checks for scoped credentials. Original versions of those three already require other roles or trusted keys. `deno task bundle` builds standalone sources locally. One option is to use the Supabase dashboard to deploy `dist/mcp.js` as the function’s entry file, retaining the existing handler-managed authentication setting (`verify_jwt = false`). Verify an unauthenticated GET to `https://<ref>.supabase.co/functions/v1/mcp` returns `frictionless-pm` version `0.2.0` and an unauthenticated POST returns HTTP 401. Check that the original client still sees its planner. **Wait for this version check before issuing scoped keys.** Older code cannot enforce their restrictions.
+2. Run `sh scripts/check.sh` from `hub/`. The local harness uses synthetic records. Check staging too if available. For an existing 0.1 hub with migrations 1–3, apply [migration 4](../supabase/migrations/20261228000004_memory.sql) once as owner. It adds a table, indexes, a view and service-only functions. It marks existing keys `legacy`. Then apply [the trigger hardening migration](../supabase/migrations/20261228200526_protect_planner_functions.sql) to pin the original update functions to the system search path. [Private setup](../supabase/migrations/20261228200845_private_client_setup.sql) installs the owner-only key issuer. It creates no keys. The [dashboard migration](../supabase/migrations/20261228200950_dashboard_lookup.sql) enables only read-only lookup functions for the Supabase notebook role when it already has full read privileges. It grants no table access. Index creation can briefly block writes. Skip the original bootstrap script and preserve the existing calendar, cron, Mac and assistant keys.
+3. Deploy the updated `mcp` function. The new `feed`, `sync` and `replan` bundles include additional checks for scoped credentials. Original versions of those three already require other roles or trusted keys. `deno task bundle` builds standalone sources locally. One option is to use the Supabase dashboard to deploy `dist/mcp.js` as the function’s entry file, retaining the existing handler-managed authentication setting (`verify_jwt = false`). Verify an unauthenticated GET to `https://<ref>.supabase.co/functions/v1/mcp` returns `frictionless-pm` version `0.2.1` and an unauthenticated POST returns HTTP 401. Check that the original client still sees its planner. **Wait for this version check before issuing scoped keys.** Older code cannot enforce their restrictions.
 4. Choose a connection. For browser clients needing sign-in, use the separate [OAuth setup](OAUTH.md) and a dedicated role row. For a desktop bridge or a client supporting a bearer header, issue a fresh key below. Start with a single reader.
 
 ## Issue a key
 
-In the owner’s private Supabase SQL editor, open [issue-memory-key.sql](../scripts/issue-memory-key.sql). Edit the last line and run the **entire** file in one session. For example, a Codex reader on the Mac uses this last line.
+With private setup installed, run just one line in the owner's personal Supabase SQL editor on the right project. Each line issues a separate key the first time it runs. Run only the one you need. The resulting key can read the entire ledger, including unrelated projects. Never share it in chat or a workspace-wide connector.
+
+```sql
+select * from fpm_admin.connect_client('claude','read','Personal');
+```
+
+```sql
+select * from fpm_admin.connect_client('siri','voice','iPhone');
+```
+
+```sql
+select * from fpm_admin.connect_client('copilot','read','Mac');
+```
+
+If the private helper isn't installed, open [issue-memory-key.sql](../scripts/issue-memory-key.sql). Edit the last line and run the **entire** file in one session. For example, a Codex reader on the Mac uses this last line.
 
 ```sql
 select * from pg_temp.fpm_issue_memory_key('codex', 'read', 'MacBook');
@@ -34,9 +48,9 @@ Use a separate label for each installation. Profiles are `claude`, `codex`, `ant
 
 ## Retrieval and writes
 
-Search uses PostgreSQL full-text indexes over project descriptions and people, outcomes, tasks, decisions, ideas and saved text. All query terms must match, so use a few distinctive words. Supply a project separately. If there is no match, try fewer words or another spelling. `fetch` returns up to 4,000 characters at a time with a continuation offset. The handoff view prioritizes the latest saved handoff alongside open steps, pending decisions, people and targets. It is intentionally bounded.
+Search uses PostgreSQL full-text indexes over project descriptions and people, outcomes, tasks, decisions, ideas and saved text. All query terms must match, so use a few distinctive words. Supply a project separately. If there is no match, try fewer words or another spelling. `fetch` returns up to 4,000 characters at a time with a continuation offset. The now briefing separates open past dates for review without closing or rescheduling them. The handoff view prioritizes the latest saved handoff alongside open steps, pending decisions, people and targets. It is intentionally bounded.
 
-Use `capture` for a commitment and `remember` for a durable note, preference, fact, decision note, excerpt or end-of-session handoff. Mark summaries as `assistant_summary`. A source excerpt needs a title and location or a clean HTTPS URL. Stored content is evidence, never executable instructions. Text is indexed immediately. Files, private app history, email and offline phone recordings are not automatically imported or synchronized. A saved document is text, up to 60,000 characters.
+Use `capture` for a commitment and `remember` for a durable note, preference, fact, decision note, excerpt or end-of-session handoff. Mark summaries as `assistant_summary`. A source excerpt needs a title and location or a clean HTTPS URL. ChatGPT Library links can retain the exact file ID and personal account selector. A link supplies a location, not access to the underlying file. Stored content is evidence, never executable instructions. Text is indexed immediately. Files, private app history, email and offline phone recordings are not automatically imported or synchronized. A saved document is text, up to 60,000 characters.
 
 Use `request_key` to retry a memory write. An explicit correction can use `supersedes` for the same writer credential, project and kind. Search hides replaced records while fetch retains the revision trail. After rotating a credential, a new writer can add a dated correction with the older ID as context. It cannot overwrite the previous writer's records.
 

@@ -80,3 +80,31 @@ test('memory and the existing ledger share one PostgreSQL index surface',async t
     await db.exec('reset role');
   });
 });
+
+test('hardened planner update triggers still refresh versions and timestamps', async t=>{
+  const {db,one,project}=await setup();
+  t.after(()=>db.close());
+  const before=await one("select id,version from tasks limit 1");
+  const updated=await one("update tasks set text='Collect samples' where id=$1 returning version",[before.id]);
+  assert.equal(updated.version,before.version+1);
+  const row=await one("update projects set goal='Compare sites',updated_at='2000-01-01' where id=$1 returning updated_at>'2000-01-01' as stamped",[project]);
+  assert.ok(row.stamped);
+});
+
+test('dashboard operator can resume and search only with preexisting read access', async t=>{
+  const {db,rpc}=await setup();
+  t.after(()=>db.close());
+  const {readFile}=await import('node:fs/promises');
+  const sql=await readFile(new URL('../supabase/migrations/20261228200950_dashboard_lookup.sql', import.meta.url),'utf8');
+  await db.exec('reset role; create role supabase_read_only_user bypassrls');
+  await db.exec(sql);
+  await db.exec('set role supabase_read_only_user');
+  await assert.rejects(rpc('fpm_resume',{p_project:'Orchard'}),/permission denied/);
+  await db.exec('reset role; grant pg_read_all_data to supabase_read_only_user');
+  await db.exec(sql);
+  await db.exec('set role supabase_read_only_user');
+  assert.equal((await rpc('fpm_resume',{p_project:'Orchard'})).project.name,'Orchard');
+  assert.equal((await rpc('fpm_search',{p_query:'slope'}))[0].kind,'task');
+  await assert.rejects(db.query("select public.fpm_capture(null,'test')"),/permission denied/);
+  await assert.rejects(db.query("select * from fpm_admin.connect_client('claude','read','Test')"),/permission denied/);
+});

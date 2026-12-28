@@ -64,7 +64,7 @@ export const MEMORY_TOOLS = [
       },
       locator: {
         type: "string",
-        description: "Source title and page/section, or a canonical HTTPS link without credentials or query string.",
+        description: "Source title and page/section, or a clean HTTPS link or a canonical ChatGPT Library file link.",
       },
       request_key: { type: "string", maxLength: 128, description: "Stable unique retry key for this write, optional." },
       supersedes: {
@@ -130,12 +130,20 @@ async function rpc(db: DB, name: string, args: Args) {
   }
   return data;
 }
+// The sole exception to query-free links is the canonical private Library
+// locator. Only its stable file ID and literal account selector may be present.
+function safeSource(u: URL) {
+  return u.protocol === "https:" && !u.username && !u.password && !u.hash && (
+    !u.search ||
+    /^https:\/\/chatgpt\.com\/library\?file_id=libfile_[a-zA-Z0-9_-]{12,140}&account_id=personal$/.test(u.href)
+  );
+}
 function linked(row: Row) {
   let url = "frictionless://record/" + row.id;
   if (typeof row.locator === "string" && row.locator.startsWith("https://")) {
     try {
       const u = new URL(row.locator);
-      if (!u.username && !u.password && !u.search && !u.hash) url = u.href;
+      if (safeSource(u)) url = u.href;
     } catch { /* plain locator */ }
   }
   return { ...row, url };
@@ -228,7 +236,7 @@ export async function callMemory(db: DB, token: ApiToken, name: string, args: Ar
     } catch {
       throw new MemoryError("Use a plain label or one HTTPS URL.");
     }
-    if (link.protocol !== "https:" || link.username || link.password || link.search || link.hash) {
+    if (!safeSource(link)) {
       throw new MemoryError("Remove credentials, queries and fragments from links.");
     }
   }

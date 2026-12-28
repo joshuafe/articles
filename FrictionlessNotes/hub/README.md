@@ -1,6 +1,6 @@
 # Frictionless PM hub
 
-This is the single-owner Supabase backend for [FrictionlessNotes](../DESIGN-PM.md). It keeps the original project ledger, typed deadlines, deterministic scheduler, Mac sync and calendar feed. Version 0.2 adds indexed recall and handoffs across compatible assistants, with a separate route for Siri Shortcuts.
+This is the single-owner Supabase backend for [FrictionlessNotes](../DESIGN-PM.md). It keeps the original project ledger, typed deadlines, deterministic scheduler, Mac sync and calendar feed. Version 0.2.1 includes indexed recall and handoffs across compatible assistants, with a separate route for Siri Shortcuts.
 
 **Upgrading the original project?** Start with the [staged upgrade and rollback guide](docs/MEMORY.md). The original installation is recorded below. This source tree alone does not establish which version is currently deployed. Existing planner credentials keep their previous permissions.
 
@@ -45,7 +45,7 @@ All paths are relative to the chosen project origin `https://<ref>.supabase.co`.
 
 ## Fresh install only
 
-1. Choose a dedicated Supabase project and apply the four migrations in `supabase/migrations/` in filename order. The third uses pg_cron, pg_net and Vault for scheduled work.
+1. Choose a dedicated Supabase project and apply all migrations in `supabase/migrations/` in filename order. The third uses pg_cron, pg_net and Vault for scheduled work.
 2. Run `deno task bundle` and deploy the four functions from the corresponding files in `dist/` as individual Edge Functions. Each function handles its own credentials, so its Supabase gateway setting is `verify_jwt = false`. Check that unauthenticated POST requests to MCP fail with 401.
 3. Inspect `scripts/setup.sql` locally. **Replace its existing project origin with the new project's exact origin** before running it. This matters because scheduled requests carry a privileged credential. Run once in the owner's SQL editor. Store the outputs privately. Follow the [memory guide](docs/MEMORY.md) to create separate restricted assistant keys after verifying the deployed server version.
 4. Verify the Mac sync and schedule in a test project. Check `cron.job_run_details` after the next scheduled run. The Mac opens `~/Library/Application Support/FrictionlessNotes/ledger.json` offline. The first connection can seed an empty hub from that cache. Confirm the project and back up both sides before connecting.

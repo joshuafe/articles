@@ -4,8 +4,7 @@ Start with **Recall a note** to test read access. This uses Apple Shortcuts and
 a deployed hub reachable over HTTPS. You create each shortcut once on the phone.
 No Mac has to be awake if the hub is hosted.
 
-1. Follow [the memory setup guide](MEMORY.md) and use
-   [issue-memory-key.sql](../scripts/issue-memory-key.sql) to issue a separate
+1. Follow [the memory setup guide](MEMORY.md) to issue a separate
    token with source `siri`. Start with `read` for lookup and briefing. To save
    notes or tasks, use a dedicated `voice` token. Legacy keys cannot run
    shortcuts. Keep the token out of the URL, shared shortcuts and screenshots.

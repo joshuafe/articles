@@ -19,7 +19,7 @@ import { handleShortcut } from "../_shared/shortcuts.ts";
 import { plan } from "../../../planner/engine.ts";
 
 const SERVER_NAME = "frictionless-pm";
-const SERVER_VERSION = "0.2.0";
+const SERVER_VERSION = "0.2.1";
 const SUPPORTED_PROTOCOLS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 
 const INSTRUCTIONS = `This is Joshua's life project manager (FrictionlessNotes). Deadlines are typed: "hard" is never moved by the planner, "goal" may be, "none" is backlog. At the start of a conversation read the \`now\` resource (or call the \`now\` tool): it is the current plan plus what changed since you last looked. When Joshua states a commitment, a date or a "need to", call \`capture\`. When he says something is done, call \`update_step\` with done=true. Anything that moves a date, changes a kind, or adds/removes steps goes through \`propose\` (or lands as a proposal automatically): he accepts it on the phone or Mac. Never ask him to confirm a capture; just show the one-line receipt the tool returns.`;

@@ -108,24 +108,53 @@ function slackText(d: number | null | undefined): string {
 /** The ~300-token text an assistant reads at the start of every conversation. */
 export function nowText(ledger: Ledger, a: PlanAssessment, proposals: ProposalLike[] = [], since: EventLike[] = [], now = new Date()): string {
   const v = planView(ledger, a, proposals, now);
+  // The ledger may predate today's assessment. Keep all dates and allocations
+  // intact, but don't turn a past deadline into a new instruction to act.
+  const past = ledger.targets.filter((t) => !t.done && t.due && t.due < a.today)
+    .sort((x, y) => x.due!.localeCompare(y.due!));
+  const pastIDs = new Set(past.map((t) => t.id));
+  const due = v.due.filter((d) => !pastIDs.has(d.id));
+  const risks = v.atRisk.filter((r) => !pastIDs.has(r.id));
+  const steps = new Map(ledger.tasks.map((t) => [t.id, t]));
+  const review: string[] = [];
+  const today: string[] = [];
+  for (const t of v.today_cut) {
+    const step = steps.get(t.taskId);
+    const line = `${t.minutes} min · ${t.text}${t.target ? ` (${t.target})` : ""}`;
+    if (step?.dueDate && step.dueDate < a.today) review.push(`${step.dueDate} · ${line}`);
+    else if (step?.targetID && pastIDs.has(step.targetID)) review.push(line);
+    else today.push(line);
+  }
+  // Engine prompts about missed dates stay available in list_plan. Keep human
+  // questions visible even if their target date passed.
+  const decisions = v.decisions.filter((d) => !(d.raisedBy === "engine" && d.targetID && pastIDs.has(d.targetID)));
   const L: string[] = [];
   L.push(`# Now · ${formatEEEMMMd(v.today)} (plan ${v.computedAt.slice(0, 16).replace("T", " ")} UTC)`);
   L.push("");
   L.push("## Due (hard, by date)");
-  if (v.due.length === 0) L.push("- nothing dated");
-  for (const d of v.due.slice(0, 8)) L.push(`- ${d.due} · ${d.title} · ${TARGET_STATE_LABEL[d.state]}${slackText(d.slackDays)}`);
+  if (due.length === 0) L.push("- nothing dated");
+  for (const d of due.slice(0, 8)) L.push(`- ${d.due} · ${d.title} · ${TARGET_STATE_LABEL[d.state]}${slackText(d.slackDays)}`);
   L.push("");
   L.push("## At risk");
-  if (v.atRisk.length === 0) L.push("- nothing");
-  for (const r of v.atRisk) L.push(`- ${r.title} · ${TARGET_STATE_LABEL[r.state]} · ${r.reason}`);
+  if (risks.length === 0) L.push("- nothing");
+  for (const r of risks) L.push(`- ${r.title} · ${TARGET_STATE_LABEL[r.state]} · ${r.reason}`);
   L.push("");
   L.push(`## Today (${v.committedToday} of ${v.capacityToday} min)`);
   if (v.today_cut.length === 0) L.push("- nothing scheduled");
-  for (const t of v.today_cut) L.push(`- ${t.minutes} min · ${t.text}${t.target ? ` (${t.target})` : ""}`);
-  if (v.decisions.length > 0) {
+  for (const line of today) L.push(`- ${line}`);
+  if (review.length) L.push(`- Check status first · ${review.length} scheduled ${review.length === 1 ? "step has" : "steps have"} a past date.`);
+  if (past.length || review.length) {
     L.push("");
-    L.push(`## Needs you (${v.decisions.length})`);
-    for (const d of v.decisions.slice(0, 5)) {
+    L.push("## Review status");
+    L.push("- Some dates have passed. Check which items still need work.");
+    for (const t of past.slice(0, 8)) L.push(`- ${t.due} · ${t.title} · ${t.kind}`);
+    if (past.length > 8) L.push(`- … and ${past.length - 8} more in list_plan`);
+    for (const line of review) L.push(`- Scheduled today, verify first · ${line}`);
+  }
+  if (decisions.length > 0) {
+    L.push("");
+    L.push(`## Needs you (${decisions.length})`);
+    for (const d of decisions.slice(0, 5)) {
       L.push(`- [${d.code}] ${d.question}` + (d.options.length ? ` — options: ${d.options.map((o) => o.label).join(" / ")}` : ""));
     }
   }

@@ -171,3 +171,24 @@ Deno.test("Siri never speaks tool failures or treats ambiguous writes as success
     assert.doesNotMatch(body.spoken, /sensitive|test-only|private text/);
   }
 });
+
+Deno.test("Siri flags elapsed dates without presenting an old allocation as a new assignment", async () => {
+  const plan = [
+    "## Due (hard, by date)",
+    "- New grant",
+    "## At risk",
+    "- nothing",
+    "## Today (30 of 60 min)",
+    "- Check status first · 1 scheduled step has a past date.",
+    "## Review status",
+    "- Some dates have passed. Check which items still need work.",
+    "- 2029-12-10 · Old report · hard",
+    "- Scheduled today, verify first · 30 min · Write expired report",
+  ].join("\n");
+  const response = await handleShortcut(
+    request({ action: "now" }), () => Promise.resolve(reply(plan)), () => true,
+  );
+  const { spoken } = await response.json();
+  assert.match(spoken, /dates have passed.*Check which items still need work.*New grant/);
+  assert.doesNotMatch(spoken, /expired report|Old report|scheduled step|\.\./);
+});

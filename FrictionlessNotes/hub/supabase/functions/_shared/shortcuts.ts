@@ -38,9 +38,11 @@ function planSpeech(text: string) {
     if (line.startsWith("## ")) key = line.slice(3).split(" (")[0].trim();
     else if (key && line.startsWith("- ") && !sections.has(key)) sections.set(key, line.slice(2));
   }
-  const lines = ["At risk", "Today", "Due", "Needs you"].flatMap((label) => {
+  const lines = ["Review status", "At risk", "Today", "Due", "Needs you"].flatMap((label) => {
     const item = sections.get(label);
     if (!item || /^nothing( dated| scheduled)?$/i.test(item.trim())) return [];
+    if (label === "Today" && sections.has("Review status") && item.startsWith("Check status first · ")) return [];
+    if (label === "Review status") return [brief(item, 75).replace(/\.$/, "")];
     return [label + ". " + brief(item.replaceAll(" · ", ", "), 90)];
   });
   if (lines.length) return brief(lines.join(". "));

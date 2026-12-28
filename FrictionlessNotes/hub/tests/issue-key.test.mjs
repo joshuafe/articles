@@ -69,3 +69,20 @@ test('issue-memory-key.sql creates only fresh scoped credentials', async t => {
     }
   });
 });
+
+test('owner connects one client without exposing key issuance to API roles', async t=>{
+  const {db,one}=await setup();
+  t.after(()=>db.close());
+  const command="select * from fpm_admin.connect_client('claude','read','Personal')";
+  for(const role of ['service_role','anon','authenticated']){
+    await db.exec('reset role; set role '+role);
+    await assert.rejects(one(command),/permission denied/);
+  }
+  await db.exec('reset role');
+  const row=await one(command);
+  assert.equal(row.access_level,'read');
+  assert.equal(row.profile,'claude');
+  assert.ok(row.bearer_once.startsWith('fpm_claude_'));
+  await assert.rejects(one(command),/active/);
+  await assert.rejects(one("select * from fpm_admin.connect_client('siri','contribute','iPhone')"), /Choose/);
+});

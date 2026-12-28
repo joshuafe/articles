@@ -6,7 +6,7 @@ Follow [the memory setup](MEMORY.md) first. Use one hub and a separate **scoped 
 
 Run from `hub/` with Python 3.9 or later. The bridge needs only the standard library. It takes the project origin from the Mac app's `~/Library/Application Support/FrictionlessNotes/hub.json` and ignores the device key. Without the app, set `FPM_HUB_URL` to `https://<ref>.supabase.co` in the launching environment, including in the client process. Use only the project origin, with no endpoint or token appended.
 
-1. Choose a profile from `claude`, `codex`, `antigravity`, `copilot`, `gemini`, or `chatgpt`. In the hub owner’s SQL editor, follow [issue-memory-key.sql](../scripts/issue-memory-key.sql) with the matching source and `read` scope. Original setup keys have legacy permissions and cannot access the memory index. Keep `siri` keys for Shortcuts only.
+1. Choose a profile from `claude`, `codex`, `antigravity`, `copilot`, `gemini`, or `chatgpt`. In the hub owner’s SQL editor, use the [single-statement setup](MEMORY.md#issue-a-key) or follow [issue-memory-key.sql](../scripts/issue-memory-key.sql) with the matching source and `read` scope. Original setup keys have legacy permissions and cannot access the memory index. Keep `siri` keys for Shortcuts only.
 2. Run these commands for the chosen profile. Paste the token only into the hidden prompt.
 
 ```sh

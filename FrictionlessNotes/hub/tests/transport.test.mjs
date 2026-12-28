@@ -67,7 +67,7 @@ test("shared memory, end to end, on an isolated PostgreSQL ledger", async (t) =>
   const call = (user, name, args = {}) => mcp(user, "tools/call", { name, arguments: args });
   const shortcut = (user, action, extra) => post(user, { action, ...extra }, "/shortcuts");
   await t.test("health and bearer boundaries", async () => {
-    assert.equal((await (await handler(new Request(endpoint))).json()).version, "0.2.0");
+    assert.equal((await (await handler(new Request(endpoint))).json()).version, "0.2.1");
     for (const user of [null, { key: "fpm_wrong" }, voice]) assert.equal((await post(user, {})).status, 401);
     assert.equal((await post(null, {}, "?t=" + author.key)).status, 401);
     assert.equal((await post(null, {}, "/" + author.key)).status, 401);
@@ -135,6 +135,24 @@ test("shared memory, end to end, on an isolated PostgreSQL ledger", async (t) =>
     assert.doesNotMatch(await now(reader), /Saved reference/);
     assert.match(await now(other), /Saved reference/);
     assert.equal((await one("select count(*) n from assessments")).n, 0);
+  });
+  await t.test("canonical Library links retain identity without accepting arbitrary query values", async () => {
+    const link = "https://chatgpt.com/library?file_id=libfile_demo_0123456789abcdef&account_id=personal";
+    const save = async (locator) =>
+      (await call(author, "remember", { locator, text: "Orchard land survey", kind: "document" })).result;
+    const saved = await save(link);
+    const record = (await call(reader, "fetch", { id: saved.structuredContent.id })).result;
+    assert.equal(record.structuredContent.url, link);
+    for (
+      const bad of [
+        link + "&key=x",
+        link + "#x",
+        link.replace("chatgpt.com", "lookalike.invalid"),
+        link.replace("personal", "secret"),
+      ]
+    ) {
+      assert.ok((await save(bad)).isError);
+    }
   });
   await t.test("revoking one credential blocks it without disabling others", async () => {
     await db.query("update api_tokens set revoked_at=now() where id=$1", [author.id]);
