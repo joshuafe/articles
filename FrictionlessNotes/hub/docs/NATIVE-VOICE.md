@@ -75,3 +75,38 @@ to a credential. Reconcile uncertain receipts before using another credential.
   new task or project. Verify an independent second utterance gets a new UUID.
   The existing on-device receipts remain local. Corrections, undo, check-offs,
   typed entries and CarPlay do not sync through this one-way route.
+
+## Contextual filing without a project name
+
+The phone saves before transcription. On later delivery, the handler stores
+the original before retrieving context. The phone waits for acknowledgement
+in its retry queue and the user can continue capturing. No always-running
+worker is required. If enrichment fails, the next delivery reuses the original
+and any annotations already written. This is one-way filing.
+
+An exact, unique active project name wins. Otherwise, the resolver compares
+each part against active project names, goals and narratives, plus up to 64
+recent current non-Siri memories from the existing fpm_records view. A small
+English vocabulary maps terms such as watering to irrigation and saplings to
+seedlings. A match requires three distinct overlapping terms, including at
+least one in the project profile and two in one linked note. A competing
+candidate within one point sends the item to review. Only bounded excerpts
+are compared. Older context or language outside the vocabulary may be missed.
+
+Search for **Review project** and fetch the annotation for candidate IDs.
+A contextual link cites the project and supporting memory IDs in the annotation
+and keeps the original memory ID as its locator. No candidate wins a tie.
+A clear task with no project evidence can still land in the unassigned inbox.
+The bundled handler test uses two synthetic projects to check how a second
+equally plausible project affects a new capture and a replay.
+
+The deployed code path in this branch uses deterministic matching only.
+The hub planner schedules known work. The native Gemma and Apple models run
+on the phone and have no server endpoint here. The optional Advisor argument
+to handleVoice is tested with synthetic functions. To enable it in future,
+provide an approved, time-limited server adapter at the MCP dispatch site
+with permission to process the statement and matched terms. It may return
+only intent (Idea, Reference or review), project and note IDs. Suggestions
+remain review text. The adapter cannot select unsupported evidence, authorize
+a task, set dates, or resolve a tie. No raw retrieved prose or write tools
+are passed to it. No model service, new secret or inference is required.
