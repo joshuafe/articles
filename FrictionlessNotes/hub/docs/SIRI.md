@@ -47,3 +47,5 @@ adapter.
 [Apple’s HTTP and JSON guide](https://support.apple.com/guide/shortcuts/request-your-first-api-apd58d46713f/ios)
 ·
 [Running shortcuts by voice](https://support.apple.com/guide/shortcuts/run-shortcuts-with-siri-apd07c25bb38/ios)
+
+For the native listening ledger and offline queue, see [Action Button setup](NATIVE-VOICE.md).

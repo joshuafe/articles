@@ -97,9 +97,7 @@ public enum LedgerFile {
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         let data = try encoder.encode(ledger)
         // Write whole, then rename, so a reader never sees half a file.
-        let tmp = url.appendingPathExtension("tmp")
-        try data.write(to: tmp, options: .atomic)
-        _ = try FileManager.default.replaceItemAt(url, withItemAt: tmp)
+        try data.write(to: url, options: .atomic)
     }
 }
 

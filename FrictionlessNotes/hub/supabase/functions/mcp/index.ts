@@ -16,6 +16,7 @@ import {
 import { allowed, callMemory, captureOnce, MEMORY_TOOLS, MemoryError } from "../_shared/memory.ts";
 import { authenticateOAuth, oauthChallenge, oauthMetadata } from "../_shared/oauth.ts";
 import { handleShortcut } from "../_shared/shortcuts.ts";
+import { handleVoice } from "../_shared/voice.ts";
 import { plan } from "../../../planner/engine.ts";
 
 const SERVER_NAME = "frictionless-pm";
@@ -609,7 +610,8 @@ export async function serveMcp(req: Request): Promise<Response> {
   const url = new URL(req.url);
   const metadata = oauthMetadata(req);
   if (metadata) return metadata;
-  const shortcut = url.pathname.endsWith("/mcp/shortcuts");
+  const voice = url.pathname.endsWith("/mcp/voice");
+  const shortcut = voice || url.pathname.endsWith("/mcp/shortcuts");
   if (shortcut && req.method !== "POST") return json({error:"POST only"},405,CORS);
   if (req.method === "GET") {
     // Health check / discovery hint without a token; no SSE stream is offered.
@@ -632,6 +634,7 @@ export async function serveMcp(req: Request): Promise<Response> {
       "www-authenticate": oauthChallenge(),
     });
   }
+  if (voice) return await handleVoice(req, db, token);
   const { data: settingsRow } = await db.from("settings").select("timezone").eq("id", 1).maybeSingle();
   const ctx: Ctx = { db, token, source: token.source, tz: settingsRow?.timezone ?? "America/New_York" };
   if (shortcut) return await handleShortcut(req,(name,args) => callTool(ctx,name,args),name => allowed(token,name,true));

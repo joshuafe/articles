@@ -13,7 +13,7 @@ test("shared memory, end to end, on an isolated PostgreSQL ledger", async (t) =>
     await db.close();
   });
   const origin = "https://example.invalid", endpoint = origin + "/functions/v1/mcp";
-  let handler;
+  let handler, loseTaskReply = false;
   const env = { SUPABASE_URL: origin, SUPABASE_SERVICE_ROLE_KEY: "test-only" };
   globalThis.Deno = {
     env: { get: (k) => env[k] },
@@ -46,6 +46,22 @@ test("shared memory, end to end, on an isolated PostgreSQL ledger", async (t) =>
     if (name === "cursors" && init.method === "POST") {
       await db.query("update cursors set last_event_id=$1 where token_id=$2", [args.last_event_id, args.token_id]);
       return new Response(null, { status: 204 });
+    }
+    if (name === "projects") return Response.json((await db.query("select id,name from projects where not archived")).rows);
+    if (name === "memories" && q.has("request_key")) {
+      return Response.json((await db.query("select id,project_id,title from memories where token_id=$1 and request_key=$2",
+        [q.get("token_id").slice(3), q.get("request_key").slice(3)])).rows);
+    }
+    if (name === "tasks" && init.method === "GET") {
+      return Response.json(await one("select source_capture_id,source_action_id from tasks where id=$1",[q.get("id").slice(3)]));
+    }
+    if (name === "tasks" && init.method === "POST") {
+      try {
+        await db.query("insert into tasks(id,text,project_id,group_label,source_capture_id,source_action_id,planned_by) values ($1,$2,$3,$4,$5,$6,$7)",
+          [args.id,args.text,args.project_id,args.group_label,args.source_capture_id,args.source_action_id,args.planned_by]);
+      } catch (e) { return Response.json({code:e.code},{status:409}); }
+      if (loseTaskReply) { loseTaskReply = false; throw Error("lost response"); }
+      return new Response(null,{status:201});
     }
     if (name === "memories") {
       assert.equal(q.get("select"), "id,kind,title");
@@ -173,6 +189,38 @@ test("shared memory, end to end, on an isolated PostgreSQL ledger", async (t) =>
     ) {
       assert.ok((await save(bad)).isError);
     }
+  });
+  await t.test("native capture resumes after a lost insert response and preserves edits", async () => {
+    const body = {id:crypto.randomUUID(),capturedAt:"2035-01-02T10:00:00Z",
+      text:"Idea: Orchard shade. I need to measure Orchard beds due Friday. New project Moonbase. Reference https://example.org/a"};
+    const send = (changes = {}, user = voice) => post(user,{...body,...changes},"/voice");
+    assert.equal((await send({},reader)).status,403);
+    assert.equal((await send({source:"owner"})).status,400);
+    loseTaskReply = true;
+    assert.equal((await send()).status,503);
+    const task = await one("select * from tasks where source_capture_id=$1",[body.id]);
+    assert.equal(task.project_id,project);
+    assert.equal(task.due_date,null);
+    assert.equal(task.due_kind,null);
+    await db.query("update tasks set done=true,text='edited',created_at=now()-interval '1 day' where id=$1",[task.id]);
+    const receipt = await (await send()).json();
+    assert.equal(receipt.id,body.id);
+    assert.deepEqual(await (await send()).json(),receipt);
+    assert.equal((await send({text:"changed"})).status,422);
+    const source = await one("select * from memories where id=$1",[receipt.memory.slice(7)]);
+    assert.equal(source.body,body.text);
+    assert.equal(source.source,"siri");
+    const annotations = (await db.query("select * from memories where locator=$1",[receipt.memory])).rows;
+    assert.equal(annotations.length,4);
+    assert.ok(annotations.some(a=>a.kind==="idea" && a.project_id===project));
+    assert.ok(annotations.some(a=>a.title.startsWith("Project candidate:")));
+    assert.ok(annotations.some(a=>a.title.startsWith("Reference:")));
+    assert.ok(annotations.some(a=>a.id===task.source_action_id && a.title.includes("stated deadline")));
+    assert.deepEqual((await db.query("select done,text from tasks where source_capture_id=$1",[body.id])).rows,[{done:true,text:"edited"}]);
+    const id = crypto.randomUUID();
+    const hint = await (await send({id,text:"Maybe I need to check Orchard tomorrow?"})).json();
+    assert.equal((await one("select count(*) n from tasks where source_capture_id=$1",[id])).n,0);
+    assert.match((await one("select title from memories where locator=$1",[hint.memory])).title,/Review: timing hint/);
   });
   await t.test("revoking one credential blocks it without disabling others", async () => {
     await db.query("update api_tokens set revoked_at=now() where id=$1", [author.id]);
