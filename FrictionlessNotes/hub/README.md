@@ -9,6 +9,7 @@ This is the single-owner Supabase backend for [FrictionlessNotes](../DESIGN-PM.m
 | Check the Mac setup | `python3 scripts/doctor.py` or `python3 scripts/doctor.py --offline` |
 | Upgrade and issue a restricted key | [Memory setup](docs/MEMORY.md) · [SQL template](scripts/issue-memory-key.sql) |
 | Connect an assistant or export a project brief | [Desktop and hosted clients](docs/CLIENTS.md) |
+| Let ChatGPT or another assistant read the project wall | [Project wall](docs/PROJECT-WALL.md) |
 | Install the desktop extensions | [Claude Desktop](clients/claude-desktop/README.md) · [Google and VS Code clients](clients/configs/README.md) |
 | Set up hosted sign-in | [Optional OAuth](docs/OAUTH.md) |
 | Ask Siri or dictate a note | [Shortcuts](docs/SIRI.md) |
