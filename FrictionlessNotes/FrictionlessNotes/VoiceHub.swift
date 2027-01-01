@@ -10,8 +10,12 @@ struct VoiceHub: Codable {
 
     private static var query: [String: Any] {
         [kSecClass as String: kSecClassGenericPassword,
-         kSecAttrService as String: "FrictionlessNotes.voice",
+         kSecAttrService as String: CaptureBuild.voiceService,
          kSecAttrAccount as String: "hub"]
+    }
+
+    private var permitted: Bool {
+        CaptureBuild.permits(project, pinned: Bundle.main.object(forInfoDictionaryKey: "TestHubReference") as? String)
     }
 
     static func load() -> VoiceHub? {
@@ -20,11 +24,12 @@ struct VoiceHub: Codable {
         var value: CFTypeRef?
         guard SecItemCopyMatching(request as CFDictionary, &value) == errSecSuccess,
               let bytes = value as? Data else { return nil }
-        return try? JSONDecoder().decode(Self.self, from: bytes)
+        guard let hub = try? JSONDecoder().decode(Self.self, from: bytes), hub.permitted else { return nil }
+        return hub
     }
 
     func save() throws {
-        guard project.range(of: #"^[a-z0-9]{20}$"#, options: .regularExpression) != nil,
+        guard permitted, project.range(of: #"^[a-z0-9]{20}$"#, options: .regularExpression) != nil,
               token.range(of: #"^fpm_siri_[a-f0-9]{48}$"#, options: .regularExpression) != nil,
               Self.load().map({ $0.project == project }) ?? true else { throw URLError(.badURL) }
         let attributes: [String: Any] = [
@@ -39,7 +44,7 @@ struct VoiceHub: Codable {
     }
 
     func send(_ body: Data) async throws -> Data {
-        guard let url = URL(string: "https://\(project).supabase.co/functions/v1/mcp/voice") else {
+        guard permitted, let url = URL(string: "https://\(project).supabase.co/functions/v1/mcp/voice") else {
             throw URLError(.badURL)
         }
         var request = URLRequest(url: url, timeoutInterval: 20)
@@ -74,6 +79,9 @@ struct VoiceHubSettings: View {
     var body: some View {
         NavigationStack {
             Form {
+                #if FN_STAGING
+                Text("FN Staging · Only the test hub specified at build time is allowed. A blank setting disables sync.")
+                #endif
                 Section("Personal hub") {
                     TextField("Supabase project reference", text: $project)
                         .textInputAutocapitalization(.never).autocorrectionDisabled()

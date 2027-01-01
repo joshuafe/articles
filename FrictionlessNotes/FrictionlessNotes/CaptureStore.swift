@@ -174,6 +174,9 @@ final class CaptureStore {
     }
 
     func stopEarsIfRunning() {
+        #if FN_STAGING
+        earsReady = false
+        #endif
         ears.stop()
     }
 
@@ -316,9 +319,9 @@ final class CaptureStore {
         }
     }
 
-    private let voice = VoiceJournal(root: URL.applicationSupportDirectory.appendingPathComponent("VoiceQueue"))
-    var voiceSyncEnabled = UserDefaults.standard.bool(forKey: "syncNewVoice") {
-        didSet { UserDefaults.standard.set(voiceSyncEnabled, forKey: "syncNewVoice") }
+    private let voice = VoiceJournal(root: URL.applicationSupportDirectory.appendingPathComponent(CaptureBuild.queue))
+    var voiceSyncEnabled = UserDefaults.standard.bool(forKey: CaptureBuild.syncPreference) {
+        didSet { UserDefaults.standard.set(voiceSyncEnabled, forKey: CaptureBuild.syncPreference) }
     }
     var recoveryStatus: String?
     var syncStatus: String?

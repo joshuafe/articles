@@ -3,26 +3,39 @@
 Use the existing app on an unlocked iPhone. The shortcut opens the app. It
 doesn't record audio, store a token, ask a question or pick a list.
 
-## Install and try locally
+## Install a separate copy for testing
 
-1. On a Mac with Xcode 26 and the iOS SDK, check out the review branch.
-   Open `FrictionlessNotes/FrictionlessNotes.xcodeproj`, resolve Swift packages
-   (including local PlanCore), select the FrictionlessNotes scheme and the
-   connected phone. Keep the existing team, signing identity and bundle ID for
-   an in-place update. Back up before testing and keep the installed app.
-2. Run from Xcode. Allow the mic and let the first model download finish on
-   Wi-Fi. Wait for the listening horizon. The phone can capture without a hub.
-3. In Shortcuts create **Open FrictionlessNotes** with one **Open App** action
-   pointing to FrictionlessNotes. Run once. In Settings → Action Button choose
-   Shortcut and select it. Return to Home with the mic unmuted before leaving.
-4. Press and hold the Action Button. Unlock if prompted. Once listening, say
-   “Idea: Orchard shade. I need to measure Orchard beds due Friday.” Pause,
-   then put the phone face down or in a pocket. A tap or backgrounding also
-   ends capture. Silence alone normally allows thinking time.
+**Do not run the original FrictionlessNotes scheme, delete an app, or accept a replacement prompt.** Use a Mac with Xcode 26 compatible with your phone. The test build uses the same artwork. Look for the label **FN Staging**.
+
+1. Open Terminal on the Mac. In a folder without an existing FNReview directory, paste these two lines.
+
+   ```sh
+   git clone --depth 1 --branch codex/voice-outbox-recovery https://github.com/joshuafe/articles.git FNReview
+   open FNReview/FrictionlessNotes/FrictionlessNotes.xcodeproj
+   ```
+
+2. Let Xcode resolve packages. Connect the unlocked phone with a cable, trust the Mac if asked and enable Developer Mode if prompted. In Xcode → Settings → Accounts, sign in with your Apple Account if needed.
+3. Click the blue project in the left sidebar. Under **Targets** select **FrictionlessNotes Staging**. In Signing & Capabilities keep automatic signing on and select your team for this target only. If Xcode shows **Personal Team**, its provisioning profile expires seven days after issuance. Rebuild and run the same staging identity again when it expires. No purchase is needed for this check. [Apple account limits](https://developer.apple.com/help/account/basics/about-your-developer-account/) and [running on a device](https://developer.apple.com/documentation/xcode/running-your-app-on-simulated-or-physical-devices).
+4. Confirm **JAF.FrictionlessNotes.staging** under Bundle Identifier. If unavailable, choose a unique identifier ending in .staging for this target only. Never use **JAF.FrictionlessNotes**. The staging target uses its own provisioning profile, app container, SwiftData store, preferences, queue and default Keychain access group. No shared entitlements are needed. [Apple bundle IDs](https://developer.apple.com/documentation/bundleresources/information-property-list/cfbundleidentifier) and [Keychain groups](https://developer.apple.com/documentation/xcode/configuring-keychain-sharing).
+5. In the top toolbar select the **FrictionlessNotes Staging** scheme and your phone. Recheck both before pressing Command-R. If the scheme is missing or the identifier is wrong, stop. On Wi-Fi, allow microphone access and wait for model downloads. Staging omits the optional local GemmaModel folder and uses the existing download fallback. Leave the hub unset.
+6. **Coexistence gate** — go to the Home Screen or App Library. Verify two separate apps, the original FrictionlessNotes and FN Staging. Open FN Staging alone. Verify its staging label, an independent empty ledger on first install and **local only**. If either icon is missing, the builds are indistinguishable, or old notes appear, stop before configuring a shortcut or sync. No uninstall is required.
+7. In Shortcuts tap + → Add Action → Open App → App → **FN Staging**. Name the shortcut **Test FN Staging** and run it once to verify the staging label. In Settings → Action Button select Shortcut → Choose a Shortcut → Test FN Staging. [Apple Action Button setup](https://support.apple.com/guide/shortcuts/run-shortcuts-with-the-action-button-apdfea15680b/ios).
+
+## Offline device acceptance script
+
+Finish downloads first. Disconnect from Xcode and enable Airplane Mode with Wi-Fi off. Keep sync off. Use fictional content only. Note the starting number of source captures before each run. Eight seconds is a test input, not a timeout.
+
+Run the following twice. For **warm launch**, leave FN Staging open in the app switcher and go Home. For **unlocked cold launch**, swipe only FN Staging away in the app switcher and keep the phone unlocked. Do not delete it.
+
+1. Hold the Action Button. Unlock if prompted. Confirm **FN Staging · listening** and **local only**. Speak immediately when ready to check the first words.
+2. Say “First, move the blue folder,” then silently count to eight. Hold the phone upright with the screen facing you. Keep the proximity sensor uncovered. The field may dim. Expect no stop haptic or saved row during this pause.
+3. Say “Second, measure the planter,” then explicitly tap the live listening field once to stop. Expect exactly one successful stop haptic. The existing stop pattern is one pair of soft pulses. The rigid start pulse and any later filing feedback are separate.
+4. After the stop pattern, close FN Staging from the app switcher and reopen it offline. Wait for recovery. Open the new source → **details +** → **heard**. Expect exactly one new source containing both phrases in order, including “First” and “Second”. Check the original transcript even if filing produced several items. Reopen again and confirm no duplicate.
+5. Record warm and cold results separately, including any clipped words, early stop, missing haptic or missing source. Treat any of these as a failed run. Separately confirm pocket stop with a new fictional sentence. Staging ignores the steep-and-still shortcut because upright reading can look identical. Tap, pocket, face-down, background and the long silence cap remain. Production retains its existing motion policy.
 
 ## Stage sync separately
 
-Use an isolated staging copy of the existing memory hub with the migrations
+Only after both icons coexist and offline tests pass, use an isolated staging copy of the existing memory hub with the migrations
 in [MEMORY.md](MEMORY.md). This change requires only a reviewed **mcp** edge
 bundle, no schema change. Run `sh scripts/check.sh` from hub with Deno 2,
 Node, npm, esbuild and Python available. Stage dist/mcp.js using the existing
@@ -30,7 +43,9 @@ handler-managed authentication. Keep the previous bundle for rollback.
 An older deployment won't acknowledge the new route. Leave sync off until
 the owner has reviewed the staging results and authorized rollout.
 
-Issue a dedicated siri/voice token in the owner's private editor using the
+Leave sync disabled unless a separate synthetic test hub is ready. In Xcode select only the FrictionlessNotes Staging target → Build Settings → + → Add User-Defined Setting. Name it FN_TEST_HUB and set it to the separate test project’s 20-character reference. Never use the personal hub. Leave the local project edit uncommitted. Rebuild with the same staging scheme, verify both icons again and reconnect Wi-Fi. A blank pin blocks configuration and delivery. The reference is an allowlist, not a credential or an automatic check of the hub’s contents.
+
+Issue a dedicated staging-only siri/voice token in the owner's private editor using the
 existing setup guide and a unique device label. Long-press the date line,
 enter the 20-character project reference and paste the bearer value directly
 into the secure field. Enable sync. This stores credentials in device-only
@@ -45,9 +60,9 @@ keeps new audio local and leaves pending deliveries for resume. An in-flight
 request may finish. Drain before rotating keys because request keys are scoped
 to a credential. Reconcile uncertain receipts before using another credential.
 
-## Recovery and device acceptance
+## Additional staging checks
 
-* With models staged and airplane mode on, open via the button. Try a thinking
+* With staging sync now enabled and airplane mode on, open via the button. Try a thinking
   pause, pocket, tap, background, call interruption and two rapid captures.
   Confirm one stop haptic per successful journal write. Force-quit immediately
   **after** the haptic and reopen. Verify one local source per stop, even if

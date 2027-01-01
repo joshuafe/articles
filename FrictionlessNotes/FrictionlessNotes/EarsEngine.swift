@@ -180,6 +180,9 @@ final class EarsEngine {
         let session = AVAudioSession.sharedInstance()
         try session.setCategory(.playAndRecord, mode: .default,
                                 options: [.allowBluetooth, .defaultToSpeaker])
+        #if FN_STAGING
+        try session.setAllowHapticsAndSystemSoundsDuringRecording(true)
+        #endif
         try session.setActive(true)
     }
 

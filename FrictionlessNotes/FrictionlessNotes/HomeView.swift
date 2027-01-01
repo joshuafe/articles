@@ -134,6 +134,11 @@ struct HomeView: View {
         VStack(spacing: Theme.s1) {
             Text(Date.now.formatted(.dateTime.weekday(.wide).month(.wide).day()))
                 .micro()
+            #if FN_STAGING
+            Text(store.earsReady && !store.earsMuted ? "FN Staging · listening" : "FN Staging · mic unavailable")
+                .micro(Theme.lamplight)
+            Text(store.voiceSyncEnabled ? "test sync on" : "local only").micro()
+            #endif
             if let status = store.recoveryStatus {
                 Text(status).micro(Theme.lamplight).onTapGesture { store.recoverVoice() }
             }
