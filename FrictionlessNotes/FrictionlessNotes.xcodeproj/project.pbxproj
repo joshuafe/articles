@@ -8,10 +8,14 @@
 
 /* Begin PBXBuildFile section */
 		8AFA10032F11AB0000000003 /* FluidAudio in Frameworks */ = {isa = PBXBuildFile; productRef = 8AFA10022F11AB0000000002 /* FluidAudio */; };
+		FBFA10032F11AB0000000003 /* FluidAudio in Frameworks */ = {isa = PBXBuildFile; productRef = FBFA10022F11AB0000000002 /* FluidAudio */; };
 		8AFA20042F11AB0000000013 /* MLXLLM in Frameworks */ = {isa = PBXBuildFile; productRef = 8AFA20022F11AB0000000011 /* MLXLLM */; };
+		FBFA20042F11AB0000000013 /* MLXLLM in Frameworks */ = {isa = PBXBuildFile; productRef = FBFA20022F11AB0000000011 /* MLXLLM */; };
 		8AFA20052F11AB0000000014 /* MLXLMCommon in Frameworks */ = {isa = PBXBuildFile; productRef = 8AFA20032F11AB0000000012 /* MLXLMCommon */; };
+		FBFA20052F11AB0000000014 /* MLXLMCommon in Frameworks */ = {isa = PBXBuildFile; productRef = FBFA20032F11AB0000000012 /* MLXLMCommon */; };
 		8AFA30022F11AB0000000021 /* GemmaModel in Resources */ = {isa = PBXBuildFile; fileRef = 8AFA30012F11AB0000000020 /* GemmaModel */; };
 		8AFA40032F11AB0000000033 /* PlanCore in Frameworks */ = {isa = PBXBuildFile; productRef = 8AFA40022F11AB0000000032 /* PlanCore */; };
+		FBFA40032F11AB0000000033 /* PlanCore in Frameworks */ = {isa = PBXBuildFile; productRef = FBFA40022F11AB0000000032 /* PlanCore */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -33,6 +37,7 @@
 
 /* Begin PBXFileReference section */
 		8A27BC5D2F03673C00729E76 /* FrictionlessNotes.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FrictionlessNotes.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		FB27BC5D2F03673C00729E76 /* FNStaging.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FNStaging.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		8A27BC6E2F03673F00729E76 /* FrictionlessNotesTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = FrictionlessNotesTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		8A27BC782F03673F00729E76 /* FrictionlessNotesUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = FrictionlessNotesUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		8AFA30012F11AB0000000020 /* GemmaModel */ = {isa = PBXFileReference; lastKnownFileType = folder; path = GemmaModel; sourceTree = "<group>"; };
@@ -46,6 +51,13 @@
 			);
 			target = 8A27BC5C2F03673C00729E76 /* FrictionlessNotes */;
 		};
+		FB27BC802F03673F00729E76 /* Exceptions for "FrictionlessNotes" folder in "FrictionlessNotes" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = FB27BC5C2F03673C00729E76 /* FrictionlessNotes Staging */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -53,6 +65,7 @@
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				8A27BC802F03673F00729E76 /* Exceptions for "FrictionlessNotes" folder in "FrictionlessNotes" target */,
+				FB27BC802F03673F00729E76 /* Exceptions for "FrictionlessNotes" folder in "FrictionlessNotes" target */,
 			);
 			path = FrictionlessNotes;
 			sourceTree = "<group>";
@@ -78,6 +91,17 @@
 				8AFA20042F11AB0000000013 /* MLXLLM in Frameworks */,
 				8AFA20052F11AB0000000014 /* MLXLMCommon in Frameworks */,
 				8AFA40032F11AB0000000033 /* PlanCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FB27BC5A2F03673C00729E76 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FBFA10032F11AB0000000003 /* FluidAudio in Frameworks */,
+				FBFA20042F11AB0000000013 /* MLXLLM in Frameworks */,
+				FBFA20052F11AB0000000014 /* MLXLMCommon in Frameworks */,
+				FBFA40032F11AB0000000033 /* PlanCore in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -113,6 +137,7 @@
 			isa = PBXGroup;
 			children = (
 				8A27BC5D2F03673C00729E76 /* FrictionlessNotes.app */,
+				FB27BC5D2F03673C00729E76 /* FNStaging.app */,
 				8A27BC6E2F03673F00729E76 /* FrictionlessNotesTests.xctest */,
 				8A27BC782F03673F00729E76 /* FrictionlessNotesUITests.xctest */,
 			);
@@ -146,6 +171,32 @@
 			);
 			productName = FrictionlessNotes;
 			productReference = 8A27BC5D2F03673C00729E76 /* FrictionlessNotes.app */;
+			productType = "com.apple.product-type.application";
+		};
+		FB27BC5C2F03673C00729E76 /* FrictionlessNotes Staging */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = FB27BC812F03673F00729E76 /* Build configuration list for PBXNativeTarget "FrictionlessNotes" */;
+			buildPhases = (
+				FB27BC592F03673C00729E76 /* Sources */,
+				FB27BC5A2F03673C00729E76 /* Frameworks */,
+				FB27BC5B2F03673C00729E76 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				8A27BC5F2F03673C00729E76 /* FrictionlessNotes */,
+			);
+			name = "FrictionlessNotes Staging";
+			packageProductDependencies = (
+				FBFA10022F11AB0000000002 /* FluidAudio */,
+				FBFA20022F11AB0000000011 /* MLXLLM */,
+				FBFA20032F11AB0000000012 /* MLXLMCommon */,
+				FBFA40022F11AB0000000032 /* PlanCore */,
+			);
+			productName = FNStaging;
+			productReference = FB27BC5D2F03673C00729E76 /* FNStaging.app */;
 			productType = "com.apple.product-type.application";
 		};
 		8A27BC6D2F03673F00729E76 /* FrictionlessNotesTests */ = {
@@ -237,6 +288,7 @@
 			projectRoot = "";
 			targets = (
 				8A27BC5C2F03673C00729E76 /* FrictionlessNotes */,
+				FB27BC5C2F03673C00729E76 /* FrictionlessNotes Staging */,
 				8A27BC6D2F03673F00729E76 /* FrictionlessNotesTests */,
 				8A27BC772F03673F00729E76 /* FrictionlessNotesUITests */,
 			);
@@ -249,6 +301,14 @@
 			buildActionMask = 2147483647;
 			files = (
 				8AFA30022F11AB0000000021 /* GemmaModel in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FB27BC5B2F03673C00729E76 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -270,6 +330,13 @@
 
 /* Begin PBXSourcesBuildPhase section */
 		8A27BC592F03673C00729E76 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FB27BC592F03673C00729E76 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -352,6 +419,54 @@
 			};
 			name = Debug;
 		};
+		FB27BC822F03673F00729E76 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_PREVIEWS = YES;
+				ENABLE_USER_SELECTED_FILES = readonly;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Staging/Info.plist;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
+				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
+				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;
+				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphonesimulator*]" = YES;
+				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphoneos*]" = YES;
+				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphonesimulator*]" = YES;
+				"INFOPLIST_KEY_UIStatusBarStyle[sdk=iphoneos*]" = UIStatusBarStyleDefault;
+				"INFOPLIST_KEY_UIStatusBarStyle[sdk=iphonesimulator*]" = UIStatusBarStyleDefault;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
+				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
+				MACOSX_DEPLOYMENT_TARGET = 26.1;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = JAF.FrictionlessNotes.staging;
+				INFOPLIST_KEY_CFBundleDisplayName = "FN Staging";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) FN_STAGING";
+				PRODUCT_NAME = FNStaging;
+				REGISTER_APP_GROUPS = NO;
+				SDKROOT = auto;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				XROS_DEPLOYMENT_TARGET = 26.1;
+			};
+			name = Debug;
+		};
 		8A27BC832F03673F00729E76 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -385,6 +500,54 @@
 				PRODUCT_BUNDLE_IDENTIFIER = JAF.FrictionlessNotes;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
+				SDKROOT = auto;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				XROS_DEPLOYMENT_TARGET = 26.1;
+			};
+			name = Release;
+		};
+		FB27BC832F03673F00729E76 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_PREVIEWS = YES;
+				ENABLE_USER_SELECTED_FILES = readonly;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Staging/Info.plist;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
+				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
+				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;
+				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphonesimulator*]" = YES;
+				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphoneos*]" = YES;
+				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphonesimulator*]" = YES;
+				"INFOPLIST_KEY_UIStatusBarStyle[sdk=iphoneos*]" = UIStatusBarStyleDefault;
+				"INFOPLIST_KEY_UIStatusBarStyle[sdk=iphonesimulator*]" = UIStatusBarStyleDefault;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
+				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
+				MACOSX_DEPLOYMENT_TARGET = 26.1;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = JAF.FrictionlessNotes.staging;
+				INFOPLIST_KEY_CFBundleDisplayName = "FN Staging";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) FN_STAGING";
+				PRODUCT_NAME = FNStaging;
+				REGISTER_APP_GROUPS = NO;
 				SDKROOT = auto;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -637,6 +800,15 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		FB27BC812F03673F00729E76 /* Build configuration list for PBXNativeTarget "FrictionlessNotes" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FB27BC822F03673F00729E76 /* Debug */,
+				FB27BC832F03673F00729E76 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		8A27BC862F03673F00729E76 /* Build configuration list for PBXNativeTarget "FrictionlessNotesTests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -689,7 +861,17 @@
 			package = 8AFA10012F11AB0000000001 /* XCRemoteSwiftPackageReference "FluidAudio" */;
 			productName = FluidAudio;
 		};
+		FBFA10022F11AB0000000002 /* FluidAudio */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 8AFA10012F11AB0000000001 /* XCRemoteSwiftPackageReference "FluidAudio" */;
+			productName = FluidAudio;
+		};
 		8AFA20022F11AB0000000011 /* MLXLLM */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 8AFA20012F11AB0000000010 /* XCRemoteSwiftPackageReference "mlx-swift-lm" */;
+			productName = MLXLLM;
+		};
+		FBFA20022F11AB0000000011 /* MLXLLM */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 8AFA20012F11AB0000000010 /* XCRemoteSwiftPackageReference "mlx-swift-lm" */;
 			productName = MLXLLM;
@@ -699,7 +881,17 @@
 			package = 8AFA20012F11AB0000000010 /* XCRemoteSwiftPackageReference "mlx-swift-lm" */;
 			productName = MLXLMCommon;
 		};
+		FBFA20032F11AB0000000012 /* MLXLMCommon */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 8AFA20012F11AB0000000010 /* XCRemoteSwiftPackageReference "mlx-swift-lm" */;
+			productName = MLXLMCommon;
+		};
 		8AFA40022F11AB0000000032 /* PlanCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 8AFA40012F11AB0000000031 /* XCLocalSwiftPackageReference "PlanCore" */;
+			productName = PlanCore;
+		};
+		FBFA40022F11AB0000000032 /* PlanCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 8AFA40012F11AB0000000031 /* XCLocalSwiftPackageReference "PlanCore" */;
 			productName = PlanCore;

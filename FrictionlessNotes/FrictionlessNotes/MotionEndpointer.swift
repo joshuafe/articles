@@ -120,7 +120,7 @@ final class MotionEndpointer {
         let steep = abs(g.x) > steepThreshold || abs(g.y) > steepThreshold
         let a = dm.userAcceleration
         let still = sqrt(a.x*a.x + a.y*a.y + a.z*a.z) < stillThreshold
-        if steep && still {
+        if CaptureBuild.loweredStop(steep: steep, still: still) {
             if loweredStillSince == nil { loweredStillSince = now }
             else if now.timeIntervalSince(loweredStillSince!) > loweredStillHold {
                 fire(.disposalDetected); return

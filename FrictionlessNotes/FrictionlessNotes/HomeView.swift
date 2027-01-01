@@ -7,11 +7,14 @@
 //
 
 import SwiftUI
+import AVFoundation
+import Combine
 
 struct HomeView: View {
     @Environment(CaptureStore.self) private var store
     @Environment(\.scenePhase) private var scenePhase
     @FocusState private var composerFocused: Bool
+    @State private var showHub = false
     @State private var composerText = ""
 
     private var isLive: Bool { store.listening == .live }
@@ -23,6 +26,7 @@ struct HomeView: View {
             // The quiet stage: date, ledger, horizon.
             VStack(spacing: 0) {
                 dateline
+                    .onLongPressGesture { showHub = true }
                     .padding(.top, Theme.s2)
                     .padding(.bottom, Theme.s4)
 
@@ -91,11 +95,25 @@ struct HomeView: View {
         .navigationDestination(for: TargetRoute.self) { route in
             TargetDetailView(targetID: route.id)
         }
+        .sheet(isPresented: $showHub) { VoiceHubSettings() }
         .task { await store.startEars() }
+        .task(id: scenePhase) {
+            guard scenePhase == .active else { return }
+            store.syncVoice()
+            while !Task.isCancelled {
+                do { try await Task.sleep(for: .seconds(60)) } catch { return }
+                if store.syncStatus != nil { store.syncVoice() }
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification)) { event in
+            guard let type = event.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt else { return }
+            if type == AVAudioSession.InterruptionType.began.rawValue { store.suspendVoice() }
+            else if scenePhase == .active { Task { await store.startEars() } }
+        }
         .onChange(of: scenePhase) { _, phase in
             switch phase {
             case .background:
-                store.endCapture()
+                store.suspendVoice()
             case .active:
                 // Resume an interrupted model download / restart the mic.
                 if store.ears.needsStart {
@@ -116,6 +134,17 @@ struct HomeView: View {
         VStack(spacing: Theme.s1) {
             Text(Date.now.formatted(.dateTime.weekday(.wide).month(.wide).day()))
                 .micro()
+            #if FN_STAGING
+            Text(store.earsReady && !store.earsMuted ? "FN Staging · listening" : "FN Staging · mic unavailable")
+                .micro(Theme.lamplight)
+            Text(store.voiceSyncEnabled ? "test sync on" : "local only").micro()
+            #endif
+            if let status = store.recoveryStatus {
+                Text(status).micro(Theme.lamplight).onTapGesture { store.recoverVoice() }
+            }
+            if let status = store.syncStatus {
+                Text(status).micro(Theme.lamplight).onTapGesture { store.syncVoice() }
+            }
             if let status = store.earsStatus {
                 Text(status)
                     .micro(Theme.lamplight.opacity(0.7))

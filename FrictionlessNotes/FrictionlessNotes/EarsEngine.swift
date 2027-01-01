@@ -49,6 +49,8 @@ final class EarsEngine {
     private(set) var utterance: [Float] = []
     private let utteranceMax = 16_000 * 240
 
+    var onLimit: (() -> Void)?
+    private var generation = 0
     private var inUtterance = false
     private var silentChunks = 0
     private var speechStreak = 0          // consecutive speech chunks before start
@@ -79,10 +81,12 @@ final class EarsEngine {
     }
 
     private var starting = false
+    private var requested = false
 
     /// Load models (downloads from Hugging Face on first run) and start the mic.
     /// Safe to call repeatedly — resumes an interrupted download.
     func start() async {
+        requested = true
         guard !isRunning, !starting else { return }
         starting = true
         defer { starting = false }
@@ -96,6 +100,7 @@ final class EarsEngine {
                 vad = try await VadManager(config: VadConfig(defaultThreshold: 0.85))
                 vadState = await vad?.makeStreamState()
             }
+            guard requested else { return }
             try configureSession()
             try startEngine()
             isRunning = true
@@ -108,6 +113,8 @@ final class EarsEngine {
     var needsStart: Bool { !isRunning }
 
     func stop() {
+        requested = false
+        guard isRunning else { return }
         engine.inputNode.removeTap(onBus: 0)
         engine.stop()
         isRunning = false
@@ -118,6 +125,7 @@ final class EarsEngine {
     /// fires a fresh `.voiceStarted`. Guards against a stuck `inUtterance` after
     /// a capture that ended without finalizing the ears (e.g. a mock capture).
     func reset() {
+        generation &+= 1
         inUtterance = false
         utterance = []
         preBuffer = []
@@ -149,11 +157,13 @@ final class EarsEngine {
 
     /// Capture ended (motion/pocket/lock/tap/cap): final pass over the utterance.
     func finalize() async -> String {
-        inUtterance = false
         let samples = utterance
-        utterance = []
-        preBuffer = []
-        guard let asr, samples.count > 4_000 else { return "" }
+        reset()
+        return await transcribe(samples)
+    }
+
+    func transcribe(_ samples: [Float]) async -> String {
+        guard let asr, !samples.isEmpty else { return "" }
         do {
             var decoderState = try TdtDecoderState()
             let result = try await asr.transcribe(samples, decoderState: &decoderState)
@@ -170,6 +180,9 @@ final class EarsEngine {
         let session = AVAudioSession.sharedInstance()
         try session.setCategory(.playAndRecord, mode: .default,
                                 options: [.allowBluetooth, .defaultToSpeaker])
+        #if FN_STAGING
+        try session.setAllowHapticsAndSystemSoundsDuringRecording(true)
+        #endif
         try session.setActive(true)
     }
 
@@ -214,7 +227,7 @@ final class EarsEngine {
     // MARK: Stream logic (MainActor)
 
     private func ingest(_ samples: [Float]) {
-        guard !muted else { return }
+        guard isRunning, !muted else { return }
         var rms: Float = 0
         for s in samples { rms += s * s }
         rms = min(sqrt(rms / Float(max(samples.count, 1))) * 6, 1.0)
@@ -222,7 +235,7 @@ final class EarsEngine {
 
         if inUtterance {
             utterance.append(contentsOf: samples)
-            if utterance.count > utteranceMax { inUtterance = false }
+            if utterance.count >= utteranceMax, let onLimit { onLimit(); return }
             cont.yield(.level(rms: rms))
             maybeTranscribePartial()
         } else {
@@ -242,11 +255,13 @@ final class EarsEngine {
 
     private func runVad(on chunk: [Float]) {
         guard let vad, let state = vadState else { return }
+        let current = generation
         Task { @MainActor in
             do {
                 let result = try await vad.processStreamingChunk(
                     chunk, state: state, config: .default,
                     returnSeconds: false, timeResolution: 2)
+                guard self.generation == current, self.isRunning, !self.muted else { return }
                 self.vadState = result.state
                 self.handleVad(probability: result.probability)
             } catch {
@@ -276,7 +291,7 @@ final class EarsEngine {
             if inUtterance {
                 silentChunks += 1
                 // 4096 samples ≈ 256 ms; ~10 chunks ≈ 2.5 s of silence = thinking.
-                if silentChunks == 10 {
+                if silentChunks >= 10 && silentChunks.isMultiple(of: 10) {
                     cont.yield(.thinkingSilence)
                 }
             }
@@ -290,13 +305,14 @@ final class EarsEngine {
         transcribing = true
         lastPartialAt = .now
         let snapshot = utterance
+        let current = generation
         Task { @MainActor in
             defer { self.transcribing = false }
             do {
                 var decoderState = try TdtDecoderState()
                 let result = try await asr.transcribe(snapshot, decoderState: &decoderState)
                 let text = result.text.trimmingCharacters(in: .whitespacesAndNewlines)
-                if !text.isEmpty {
+                if self.generation == current, !text.isEmpty {
                     self.cont.yield(.partial(text: text, rms: 0))
                 }
             } catch {

@@ -11,6 +11,8 @@ import SwiftUI
 import AVFoundation
 import Observation
 import SwiftData
+import PlanCore
+import UIKit
 
 @MainActor
 @Observable
@@ -132,6 +134,10 @@ final class CaptureStore {
         #endif
         motion.onSignal = { [weak self] signal in self?.sendEndpoint(signal) }
         motion.isVadSilent = { [weak self] in self?.thinking ?? true }
+        ears.onLimit = { [weak self] in
+            guard let self, !self.carPlayActive else { return }
+            self.endCapture()
+        }
         loadCapacity()
         loadPersisted()
         replan()
@@ -163,11 +169,15 @@ final class CaptureStore {
             earsStatus = "mic permission denied — settings › privacy"
             return
         }
+        guard carPlayActive || UIApplication.shared.applicationState != .background else { return }
         await ears.start()
     }
 
     func stopEarsIfRunning() {
-        if ears.isRunning { ears.stop() }
+        #if FN_STAGING
+        earsReady = false
+        #endif
+        ears.stop()
     }
 
     /// Tap the brain status line to re-attempt a failed/incomplete model load.
@@ -181,7 +191,11 @@ final class CaptureStore {
 
     /// Tap the listening horizon — the light dims and the mic goes cold.
     func toggleEarsMuted() {
-        if listening == .live { endCapture() }
+        if earsMuted && !ears.utterance.isEmpty { commitVoice(); return }
+        if listening == .live {
+            endCapture()
+            if earsMuted { return }
+        }
         earsMuted.toggle()
         ears.setMuted(earsMuted)
         Haptics.checkOff()
@@ -201,6 +215,7 @@ final class CaptureStore {
         }
         switch event {
         case .ready:
+            recoverVoice()
             earsReady = true
             earsStatus = nil
         case .modelStatus(let s):
@@ -209,7 +224,7 @@ final class CaptureStore {
             earsStatus = s
         case .voiceStarted:
             print("[ears→store] voiceStarted (listening=\(listening), muted=\(earsMuted))")
-            guard listening == .idle else { return }
+            guard listening == .idle, ears.isRunning, !earsMuted, !ears.utterance.isEmpty else { return }
             source = .mic
             enterLive()
         case .partial(let text, _):
@@ -300,13 +315,100 @@ final class CaptureStore {
             Haptics.recordStop()
             insertAndSubmit(Capture(kind: .audio, deviceTranscript: mockText))
         } else {
+            commitVoice()
+        }
+    }
+
+    private let voice = VoiceJournal(root: URL.applicationSupportDirectory.appendingPathComponent(CaptureBuild.queue))
+    var voiceSyncEnabled = UserDefaults.standard.bool(forKey: CaptureBuild.syncPreference) {
+        didSet { UserDefaults.standard.set(voiceSyncEnabled, forKey: CaptureBuild.syncPreference) }
+    }
+    var recoveryStatus: String?
+    var syncStatus: String?
+    private var recovering = false
+    private var recoverAgain = false
+    private var syncing = false
+    private var syncAgain = false
+    private var loadedLedger = false
+
+    private func commitVoice() {
+        guard !ears.utterance.isEmpty else { return }
+        do {
+            try voice.commit(ears.utterance, sync: voiceSyncEnabled)
+            ears.reset()
+            recoveryStatus = nil
             Haptics.recordStop()
-            Task { [weak self] in
-                guard let self else { return }
-                let text = await self.ears.finalize()
-                guard !text.isEmpty else { return }
-                self.insertAndSubmit(Capture(kind: .audio, deviceTranscript: text))
-            }
+            recoverVoice()
+        } catch {
+            // Retain the buffer for retry. Do not signal a successful stop.
+            ears.setMuted(true)
+            earsMuted = true
+            recoveryStatus = "audio unsaved · free space and tap to retry"
+        }
+    }
+
+    func suspendVoice() {
+        guard !carPlayActive else { return }
+        if listening == .live { endCapture() }
+        else if !ears.utterance.isEmpty { commitVoice() }
+        stopEarsIfRunning()
+        if ears.utterance.isEmpty { ears.reset() }
+        persistNow()
+    }
+
+    func recoverVoice() {
+        if earsMuted && !ears.utterance.isEmpty {
+            commitVoice()
+            return
+        }
+        if recovering { recoverAgain = true; return }
+        recovering = true
+        Task {
+            defer { recovering = false }
+            repeat {
+                recoverAgain = false
+                do {
+                    try await voice.recover(transcribe: { await self.ears.transcribe($0) }) { entry in
+                        guard self.loadedLedger, let context = self.modelContainer?.mainContext else {
+                            throw CocoaError(.fileWriteUnknown)
+                        }
+                        guard !self.captures.contains(where: { $0.id == entry.id }) else { return }
+                        let capture = Capture(id: entry.id, createdAt: entry.capturedAt,
+                                              kind: .audio, deviceTranscript: entry.text)
+                        let record = CaptureRecord(capture)
+                        context.insert(record)
+                        do { try context.save() } catch { context.delete(record); throw error }
+                        self.insertAndSubmit(capture)
+                    }
+                    if self.ears.utterance.isEmpty { recoveryStatus = nil }
+                } catch {
+                    recoveryStatus = "audio retained · tap to retry"
+                }
+                syncVoice()
+            } while recoverAgain
+        }
+    }
+
+    func syncVoice() {
+        guard voiceSyncEnabled else { syncStatus = nil; return }
+        if syncing { syncAgain = true; return }
+        syncing = true
+        Task {
+            defer { syncing = false }
+            repeat {
+                syncAgain = false
+                do {
+                    try await voice.drain { bytes in
+                        guard self.voiceSyncEnabled, let hub = VoiceHub.load() else {
+                            throw URLError(.userAuthenticationRequired)
+                        }
+                        return try await hub.send(bytes)
+                    }
+                    syncStatus = nil
+                } catch {
+                    syncStatus = "hub pending · tap to retry"
+                }
+            } while syncAgain && voiceSyncEnabled
         }
     }
 
@@ -403,10 +505,7 @@ final class CaptureStore {
                 c.actions.append(contentsOf: actions)
                 c.status = .done
             }
-            // Filing now produces real, checkable items (with provenance), not
-            // just a cosmetic receipt. A todo that came with a typed deadline also
-            // becomes a target with a one-step path (DESIGN-PM.md §6.2), so it
-            // lands on the Now strip at once; the planner decomposes it later.
+            // A hard date suggested by a pipeline stays on the receipt for review.
             for action in actions where action.tool == .createTodo || action.tool == .addListItem {
                 var projectID: UUID? = nil
                 if let name = action.project { projectID = self.projectID(named: name) }
@@ -419,7 +518,7 @@ final class CaptureStore {
                                     projectID: projectID,
                                     effortMinutes: action.effortMinutes,
                                     waitingOn: action.waitingOn)
-                if action.tool == .createTodo, let dueDate = action.dueDate {
+                if action.tool == .createTodo, action.dueKind != .hard, let dueDate = action.dueDate {
                     let kind = action.dueKind ?? .goal
                     let target = Target(projectID: projectID, title: action.text, due: dueDate,
                                         kind: kind, sourceCaptureID: id)
@@ -443,7 +542,7 @@ final class CaptureStore {
 
         case .split(let id, let children):
             if let index = captures.firstIndex(where: { $0.id == id }) {
-                captures.remove(at: index)
+                captures[index].status = .done  // retain the immutable voice source
                 captures.insert(contentsOf: children, at: index)
                 schedulePersist()
             }
@@ -484,6 +583,7 @@ final class CaptureStore {
         lexicon.attach(context)
         if let records = try? context.fetch(FetchDescriptor<CaptureRecord>(
             sortBy: [SortDescriptor(\.createdAt, order: .reverse)])) {
+            loadedLedger = true
             captures = records.map(Capture.init(record:))
             for capture in captures where capture.status != .done && capture.status != .needsReview {
                 pipeline.submit(capture)
@@ -524,7 +624,7 @@ final class CaptureStore {
     /// records no longer present.
     private func persistNow() {
         guard let context = modelContainer?.mainContext else { return }
-        let existing = (try? context.fetch(FetchDescriptor<CaptureRecord>())) ?? []
+        guard loadedLedger, let existing = try? context.fetch(FetchDescriptor<CaptureRecord>()) else { return }
         var byID: [UUID: CaptureRecord] = [:]
         for record in existing { byID[record.id] = record }
         let liveIDs = Set(captures.map(\.id))
